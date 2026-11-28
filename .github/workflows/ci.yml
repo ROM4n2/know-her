@@ -52,6 +52,27 @@ jobs:
       - name: Verify article source links reachability (零404外链门禁)
         run: pnpm curate:links
 
+      # Structure gate: whole-graph audit (~7s) lives in CI, never in the local pre-commit hook.
+      # Baseline in data/repo_structure.json absorbs today's debt; a new finding beyond the
+      # tolerated count fails the build. No cache: pip — this repo is stdlib-only.
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Repo structure audit (baseline tolerated)
+        run: python -B scripts/check_repo_structure.py
+
+      - name: Repo structure ratchet guard (PR base)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch origin "${{ github.base_ref }}" --depth=1
+          if git cat-file -e "origin/${{ github.base_ref }}:data/repo_structure.json" 2>/dev/null; then
+            python -B scripts/check_repo_structure.py --ratchet-guard --base-ref "origin/${{ github.base_ref }}"
+          else
+            echo "Base has no structure baseline; ratchet guard skipped (first introduction)."
+          fi
+
   build:
     name: pnpm build
     runs-on: ubuntu-latest

@@ -720,18 +720,22 @@ def emit_baseline(root: Path) -> int:
     return 0
 
 
-def ratchet_guard(root: Path) -> int:
-    """CI mode: fail if any allowed_* rose above the value committed at HEAD."""
+def ratchet_guard(root: Path, base_ref: str = "HEAD") -> int:
+    """CI mode: fail if any allowed_* rose above the value committed at ``base_ref``.
+
+    CI passes the PR base so a branch cannot silently raise a tolerance; the default HEAD
+    compares the worktree against the last commit (useful for local pre-commit use).
+    """
     try:
         proc = subprocess.run(
-            ["git", "show", f"HEAD:{CONFIG_PATH.as_posix()}"], cwd=root,
+            ["git", "show", f"{base_ref}:{CONFIG_PATH.as_posix()}"], cwd=root,
             capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
         )
     except FileNotFoundError:
         print("[FAIL] ratchet-guard needs git to read the committed baseline", file=sys.stderr)
         return 2
     if proc.returncode != 0:
-        print(f"[FAIL] ratchet-guard: {CONFIG_PATH.as_posix()} not present at HEAD; commit a baseline first",
+        print(f"[FAIL] ratchet-guard: {CONFIG_PATH.as_posix()} not present at {base_ref}; commit a baseline first",
               file=sys.stderr)
         return 2
     try:
@@ -815,7 +819,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--emit-baseline", action="store_true",
                     help="Measure current per-class counts into data/repo_structure.json (self-measured)")
     ap.add_argument("--ratchet-guard", action="store_true",
-                    help="CI mode: fail if allowed_* rose above the value committed at HEAD")
+                    help="CI mode: fail if allowed_* rose above the value committed at --base-ref")
+    ap.add_argument("--base-ref", default="HEAD",
+                    help="ratchet-guard comparison ref (CI: PR base sha; default: HEAD)")
     ap.add_argument("--json", action="store_true",
                     help="emit machine-readable findings on stdout (for trend aggregation)")
     ap.add_argument("--explain", action="store_true",
@@ -827,7 +833,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.emit_baseline:
         return emit_baseline(args.root)
     if args.ratchet_guard:
-        return ratchet_guard(args.root)
+        return ratchet_guard(args.root, args.base_ref)
     if args.json:
         return audit_json(args.root)
     if args.explain:
