@@ -1,22 +1,9 @@
 ---
-/**
- * Pagefind 静态搜索组件。
- * 构建后 astro-pagefind 会把索引与 UI 资源写入 `<base>/pagefind/`。
- * 开发模式（astro dev）下该目录尚无索引，搜索不可用属预期行为。
- */
 const base = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
 
-export interface Props {
-  /** 占位提示文案 */
-  placeholder?: string;
-}
-
-const { placeholder = '搜索文章…' } = Astro.props;
-
-/** 高频突发场景意图胶囊：口语化描述直连站内真实处置路径，绕开关键词搜索摩擦 */
-const INTENT_PILLS: Array<{ label: string; href: string }> = [
+const INTENT_PILLS = [
   { label: '避孕套滑脱破损', href: `${base}guide/decision-tree/#condom` },
   { label: '紧急避孕 72h 倒计时', href: `${base}tools/?tool=ec-countdown` },
   { label: '漏服短效口服药', href: `${base}tools/?tool=coc-remedy` },
@@ -26,48 +13,38 @@ const INTENT_PILLS: Array<{ label: string; href: string }> = [
 ];
 ---
 
-<link rel="stylesheet" href={`${base}pagefind/pagefind-ui.css`} />
-<div id="site-search" data-pagefind-ignore></div>
+<div class="quick-search" data-pagefind-ignore>
+  <button type="button" id="global-search-btn" aria-haspopup="dialog" aria-controls="search-modal-container">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4 4" stroke-linecap="round" />
+    </svg>
+    <span>搜索文章、术语或工具</span>
+    <kbd aria-hidden="true">/</kbd>
+  </button>
 
-{/* 突发场景意图搜索胶囊：不需要组织关键词，直接点选当下困扰 */}
-<div id="search-intent-pills" class="mt-3.5 space-y-2" data-pagefind-ignore>
-  <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#8B8676]">
-    <span class="font-mono font-bold text-rose-600">[ 突发场景快捷入口 ]</span>
-    <span>一时组织不出关键词？直接点选最贴近你当下的困扰</span>
-  </div>
-  <div class="flex flex-wrap gap-2">
-    {INTENT_PILLS.map((pill) => (
-      <a
-        href={pill.href}
-        class="intent-pill inline-flex items-center gap-1.5 rounded-full border border-[#15140F]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#2A2620] shadow-2xs hover:border-rose-400 hover:bg-rose-50/50 hover:text-rose-700 active:translate-x-0.5 active:translate-y-0.5 transition-all"
-      >
-        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-        <span>{pill.label}</span>
-        <span class="text-rose-600">→</span>
-      </a>
-    ))}
-  </div>
+  <details id="search-intent-pills">
+    <summary>不知道怎么搜？看常见问题</summary>
+    <ul>
+      {INTENT_PILLS.map(({ href, label }) => (
+        <li><a class="intent-pill" href={href}>{label} <span aria-hidden="true">→</span></a></li>
+      ))}
+    </ul>
+  </details>
 </div>
 
-<script is:inline define:vars={{ base, searchPlaceholder: placeholder }}>
-  window.addEventListener('DOMContentLoaded', function () {
-    if (typeof window.PagefindUI !== 'function') {
-      console.warn('[search] PagefindUI 未加载（是否已执行构建？）');
-      return;
-    }
-    new window.PagefindUI({
-      element: '#site-search',
-      bundlePath: base + 'pagefind/',
-      showImages: false,
-      showSubResults: true,
-      translations: {
-        placeholder: searchPlaceholder,
-        zero_results: '未找到与「{{ query }}」相关的内容',
-        many_results: '找到 {{ count }} 条结果',
-        one_result: '找到 {{ count }} 条结果',
-        searching: '正在搜索…',
-      },
-    });
-  });
-</script>
-<script is:inline src={`${base}pagefind/pagefind-ui.js`} defer></script>
+<style>
+  .quick-search { width: 100%; max-width: 28rem; color: #842f49; }
+  #global-search-btn {
+    display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 3.1rem;
+    border: 1px solid #ce9da8; border-radius: .8rem; background: #fffdfa;
+    padding: .55rem .8rem; text-align: left; cursor: pointer; font-size: .94rem; font-weight: 700;
+  }
+  #global-search-btn:hover { border-color: #842f49; background: #fff9fa; }
+  kbd { margin-left: auto; border-radius: .35rem; background: #f7eaed; padding: .05rem .45rem; }
+  summary { display: list-item; cursor: pointer; font-size: .79rem; font-weight: 650; padding-block: .7rem; min-height: 44px; }
+  ul { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; padding: 0; }
+  .intent-pill { display: flex; gap: .4rem; align-items: center; min-height: 44px; padding: .35rem .6rem; background: #fffdfb; border-radius: .55rem; border: 1px solid #ead4da; font-size: .8rem; }
+  .quick-search :is(button, a, summary):focus-visible { outline: 2px solid #842f49; outline-offset: 2px; }
+  @media (pointer: coarse) { kbd { display: none; } }
+</style>
