@@ -971,6 +971,15 @@ export const DAILY_QUIZZES: Record<string, QuizItem> = {
     correctIndex: 2,
     explanation: '一次同意有具体用途。借手机查订单，不等于同意翻看私信或保留密码；用途变了，就需要重新确认。',
   },
+  'body-uterine-rupture': {
+    articleId: 'body-uterine-rupture',
+    // TODO(human): 人工补题锚点 —— 请通读原文后补全题干 / 选项 / 正确项 / 解析。
+    //   机器不得自证：禁止保留占位文字直接合并（G1 门禁强制文章↔速测题 1:1）。
+    question: '【待人工补题】请通读原文后填写速测题干',
+    options: ['【待人工补题】选项 A', '【待人工补题】选项 B'],
+    correctIndex: 0,
+    explanation: '【待人工补题】请填写简明权威原理解释',
+  },
 };
 
 /**
