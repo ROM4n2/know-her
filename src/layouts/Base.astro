@@ -159,13 +159,16 @@ const validArticleUrls = allArticles
     </header>
 
     <style>
-      .editorial-header { background:#f5f3eb; border-color:#142134; }
-      .editorial-header .editorial-brand { color:#142134; }
-      .editorial-header .editorial-brand > span { background:#233be2; border-radius:0; }
+      .editorial-header { background:#233be2; color:#fff; border-color:#ffffff55; }
+      .editorial-header .editorial-brand > span { background:transparent; box-shadow:none; border-radius:0; }
       .editorial-header .editorial-brand svg { color:#e7f48b; }
-      .editorial-header .editorial-brand div > span:first-child { font-weight:900; letter-spacing:-.055em; }
-      .editorial-header nav :is(a,button):focus-visible { outline:2px solid #233be2; outline-offset:3px; }
-      .editorial-header nav :is(a,button) { border-radius:0; }
+      .editorial-header .editorial-brand div > span:first-child { font-weight:900; letter-spacing:-.055em; color:white; }
+      .editorial-header .editorial-brand div > span:nth-child(2) { color:#fff; }
+      .editorial-header nav :is(a,button) { border:0; border-radius:0; color:#fff; background:transparent; box-shadow:none; }
+      .editorial-header nav :is(a,button):hover { color:#e7f48b; }
+      .editorial-header nav :is(a,button):focus-visible { outline:2px solid #e7f48b; outline-offset:3px; }
+      .editorial-header nav kbd { display:none; }
+      .editorial-header nav a[href*="decision-tree"] span:first-child { display:none; }
       .editorial-shell :global(#search-modal-backdrop + div) {
         background:#f5f3eb; border:2px solid #142134; border-radius:0;
       }
@@ -177,7 +180,7 @@ const validArticleUrls = allArticles
     </style>
 
     {/* 主内容区域：移动端保留吸底导航避让高度 */}
-    <main class:list={['mx-auto w-full flex-1 px-4 pb-24 pt-4 sm:pt-8 sm:pb-12', wide ? 'max-w-6xl' : 'max-w-3xl']}>
+    <main class:list={['mx-auto w-full flex-1 px-4 pb-24 sm:pb-12', wide ? 'max-w-6xl' : 'max-w-3xl pt-4 sm:pt-8']}>
       <slot />
     </main>
 

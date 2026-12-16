@@ -32,7 +32,7 @@ const todayStr = new Intl.DateTimeFormat('zh-CN', {
 ---
 
 <section
-  class="relative mb-10 overflow-hidden border border-[#142134] bg-[#fffefa] p-6 sm:p-7 "
+  class="relative mb-10 py-2"
   aria-label="每日任务与今日精选"
 >
   {/* 顶部标签栏 */}
@@ -57,7 +57,7 @@ const todayStr = new Intl.DateTimeFormat('zh-CN', {
     {/* 打卡天数徽章 (环形统计印章风格) */}
     <div
       id="checkin-badge"
-      class="inline-flex items-center gap-2 rounded-full border border-[#15140F]/20 bg-[#FAF8F5] px-3 py-1 text-xs font-bold text-[#15140F] shadow-2xs"
+      class="inline-flex items-center gap-2 px-1 py-1 text-xs font-bold text-[#15140F] shadow-2xs"
     >
       <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#233be2] text-white text-[10px] font-mono font-bold" id="streak-num">1</span>
       <span class="text-xs text-[#5A5448]">天连续探索</span>
@@ -66,8 +66,8 @@ const todayStr = new Intl.DateTimeFormat('zh-CN', {
 
   {/* 今日上新条带：7 天内新文「附加展示」（不替换今日精选，零扰动轮换索引） */}
   {freshArticle && freshArticle.id !== article.id && (
-    <div class="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-l-4 border-[#233be2] bg-[#eef0ff] px-4 py-2.5 text-xs">
-      <span class="bg-[#233be2] px-2 py-0.5 font-mono font-bold tracking-[0.15em] text-[#e7f48b]">
+    <div class="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[#b8bdba] pb-3 text-xs">
+      <span class="font-mono font-bold tracking-[0.12em] text-[#233be2]">
         [ 今日上新 ]
       </span>
       <a
@@ -117,7 +117,7 @@ const todayStr = new Intl.DateTimeFormat('zh-CN', {
     {quiz && (
       <div
         id="quiz-container"
-        class="lg:col-span-6 border border-[#142134] bg-[#e7f48b]/35 p-5 shadow-2xs flex flex-col justify-between"
+        class="lg:col-span-6 border-t lg:border-t-0 lg:border-l border-[#b8bdba] pt-4 lg:pt-0 lg:pl-6 flex flex-col justify-between"
         data-correct-index={quiz.correctIndex}
         data-article-id={article.id}
       >
@@ -139,7 +139,7 @@ const todayStr = new Intl.DateTimeFormat('zh-CN', {
               <button
                 type="button"
                 data-index={idx}
-                class="quiz-btn w-full min-h-[44px] border border-[#15140F]/15 bg-white px-3.5 py-2.5 text-left text-xs font-medium text-[#2A2620] hover:border-[#233be2] hover:bg-[#eef0ff] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer flex items-center gap-2 shadow-2xs"
+                class="quiz-btn w-full min-h-[44px] border-b border-[#b8bdba] px-1 py-2.5 text-left text-xs font-medium text-[#2A2620] hover:border-[#233be2] hover:bg-[#eef0ff] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer flex items-center gap-2"
               >
                 <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-300 text-[10px] font-bold text-gray-400">
                   {String.fromCharCode(65 + idx)}
