@@ -1,0 +1,38 @@
+/* The approved homepage palette also serves the reading and reference views. */
+.editorial-shell {
+  --edition-blue: #233be2;
+  --edition-ink: #142134;
+  --edition-paper: #f5f3eb;
+  --edition-acid: #e7f48b;
+  --edition-muted: #4d5867;
+  --edition-rule: #14213440;
+}
+
+.edition-inner {
+  color: var(--edition-ink);
+  font-size: 1rem;
+}
+.edition-inner :is(a, button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--edition-blue);
+  outline-offset: 3px;
+}
+.edition-crumbs {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-width: 0;
+  margin-bottom: clamp(1rem, 3vw, 2.75rem);
+  color: var(--edition-muted);
+  font-size: .82rem;
+}
+.edition-crumbs a { text-decoration: underline; text-underline-offset: .2em; }
+.edition-crumbs a:hover, .edition-link:hover { color: var(--edition-blue); }
+.edition-kicker {
+  font: 800 .78rem/1.5 ui-monospace, monospace;
+  letter-spacing: .11em;
+  color: var(--edition-blue);
+}
+.edition-rule { border-top: 1px solid var(--edition-rule); }
+.edition-link { text-underline-offset: .28em; }
+.edition-link:hover { text-decoration: underline; }
+.edition-inner :is(h2,h3)[id] { scroll-margin-top: 5.5rem; }

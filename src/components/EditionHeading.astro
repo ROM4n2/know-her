@@ -1,0 +1,51 @@
+---
+interface Props {
+  kicker: string;
+  title: string;
+  number?: string;
+  urgent?: boolean;
+}
+
+const { kicker, title, number, urgent = false } = Astro.props;
+---
+
+<header class:list={['edition-heading', urgent && 'is-urgent']}>
+  <div class="chapter-copy">
+    <p class="edition-kicker">{kicker}</p>
+    <h1>{title}</h1>
+    <p class="chapter-deck"><slot /></p>
+  </div>
+  {number && <span class="chapter-number" aria-hidden="true">{number}</span>}
+</header>
+
+<style>
+  .edition-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 2px solid var(--edition-ink);
+    padding-bottom: clamp(1.1rem, 3.8vw, 2.4rem);
+    margin-bottom: clamp(1.4rem, 4vw, 2.75rem);
+  }
+  .chapter-copy { min-width: 0; }
+  h1 {
+    margin: .35rem 0 .75rem;
+    font-size: clamp(2.3rem, 1.1rem + 4.3vw, 4.9rem);
+    line-height: 1.04;
+    font-weight: 900;
+    letter-spacing: -.055em;
+    overflow-wrap: anywhere;
+  }
+  .chapter-deck { font-size: clamp(.91rem, .83rem + .42vw, 1.12rem); line-height: 1.65; max-width: 48rem; color: var(--edition-muted); }
+  .chapter-number {
+    flex: none;
+    color: var(--edition-blue);
+    font: 900 clamp(3.2rem, 10vw, 8rem)/.85 ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -.08em;
+  }
+  .is-urgent .edition-kicker, .is-urgent .chapter-number { color: #a73917; }
+  @media (max-width: 42rem) {
+    .chapter-number { display: none; }
+  }
+</style>

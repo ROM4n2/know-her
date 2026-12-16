@@ -1,6 +1,6 @@
 ---
 // src/components/TableOfContents.astro
-// 长文悬浮目录树与导视导航 (Academic Modern Editorial: #15140F, #FAF8F5, #5A5448, rose-600)
+// 长文目录：移动端折叠，桌面端置于正文侧栏。
 interface Heading {
   depth: number;
   slug: string;
@@ -19,9 +19,9 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 
 {
   tocHeadings.length > 0 && (
-    <nav id="table-of-contents" aria-label="文章目录大纲" class="my-6">
-      {/* 移动端与平板端：内嵌可折叠目录导读卡片 (xl:hidden) */}
-      <details class="xl:hidden group rounded-xl border border-[#15140F]/15 bg-[#FAF8F5] p-4 shadow-2xs">
+    <nav id="table-of-contents" aria-label="文章目录大纲" class="toc-directory">
+      {/* 移动端与平板端：内嵌可折叠目录导读卡片 (lg:hidden) */}
+      <details class="lg:hidden group edition-rule py-3">
         <summary class="flex cursor-pointer list-none items-center justify-between text-xs font-mono font-bold text-[#15140F] select-none">
           <div class="flex items-center gap-2">
             <span class="inline-block w-2 h-2 rounded-full bg-rose-600"></span>
@@ -49,8 +49,8 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
         </div>
       </details>
 
-      {/* 桌面大屏宽屏：右侧悬浮固定目录树 (hidden xl:block) */}
-      <div class="hidden xl:block xl:fixed xl:left-[calc(50%+24rem+1.5rem)] xl:top-24 xl:w-56 max-h-[calc(100vh-8rem)] overflow-y-auto rounded-xl border border-[#15140F]/15 bg-[#FAF8F5] p-4 shadow-2xs">
+      {/* 桌面：正文旁的目录，随阅读区滚动 */}
+      <div class="hidden lg:block edition-rule max-h-[calc(100vh-7rem)] overflow-y-auto py-3">
         <div class="mb-3 pb-2 border-b border-[#15140F]/10 flex items-center justify-between">
           <div class="flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#15140F]">
             <span class="inline-block w-1.5 h-1.5 rounded-full bg-rose-600"></span>
@@ -166,18 +166,19 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 </script>
 
 <style>
+  .toc-directory { margin-bottom:1rem; }
   .toc-link {
     color: #5A5448;
     border-left: 2px solid transparent;
   }
   .toc-link:hover {
     color: #15140F;
-    border-left-color: rgba(225, 29, 72, 0.4);
+    border-left-color: var(--edition-rule);
   }
   .toc-link.active-toc-link {
-    color: #E11D48; /* rose-600 */
+    color: var(--edition-blue);
     font-weight: 600;
-    border-left-color: #E11D48;
-    background-color: rgba(254, 242, 242, 0.7);
+    border-left-color: var(--edition-blue);
+    background-color: transparent;
   }
 </style>

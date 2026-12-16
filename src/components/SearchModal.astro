@@ -19,7 +19,7 @@ const INTENT_PILLS = [
 
 <div
   id="search-modal-container"
-  class="fixed inset-0 z-50 bg-[#15140F]/60 backdrop-blur-xs flex items-start justify-center p-4 sm:p-6 pt-16 sm:pt-24 hidden"
+  class="fixed inset-0 z-50 bg-[#15140F]/60 backdrop-blur-xs flex items-start justify-center p-4 sm:p-6 pt-5 sm:pt-24 hidden overflow-y-auto"
   role="dialog"
   aria-modal="true"
   aria-labelledby="search-modal-title"
@@ -54,8 +54,9 @@ const INTENT_PILLS = [
       <input
         type="search"
         id="search-modal-input"
-        class="w-full rounded-xl border border-[#15140F]/15 bg-white px-4 py-3 text-sm text-[#15140F] placeholder-[#8B8676] focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-200/50"
-        placeholder="输入疾病症状、避孕疑问或生理名词（快捷键 ↑↓ 选择，Enter 直达）..."
+        class="w-full rounded-xl border border-[#15140F]/15 bg-white px-4 py-3 text-base sm:text-sm text-[#15140F] placeholder-[#8B8676] focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-200/50"
+        aria-label="搜索文章、术语或工具"
+        placeholder="输入关键词…"
         autocomplete="off"
         spellcheck="false"
       />
@@ -107,6 +108,7 @@ const INTENT_PILLS = [
     let pagefindInstance = null;
     let selectedIndex = -1;
     let debounceTimer = null;
+    let returnFocus = null;
 
     async function loadPagefind() {
       if (pagefindInstance) return pagefindInstance;
@@ -129,6 +131,7 @@ const INTENT_PILLS = [
 
     function openSearchModal() {
       if (!container || !input) return;
+      if (container.classList.contains('hidden')) returnFocus = document.activeElement;
       container.classList.remove('hidden');
       document.body.style.overflow = 'hidden';
       input.focus();
@@ -139,11 +142,27 @@ const INTENT_PILLS = [
       if (!container) return;
       container.classList.add('hidden');
       document.body.style.overflow = '';
-      if (input) input.blur();
+      if (returnFocus instanceof HTMLElement) returnFocus.focus();
+      returnFocus = null;
     }
 
     window.openSearchModal = openSearchModal;
     window.closeSearchModal = closeSearchModal;
+
+    container?.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab') return;
+      const nodes = [...container.querySelectorAll('a[href], input, button:not([disabled])')]
+        .filter((node) => node.getClientRects().length > 0);
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    });
 
     backdrop?.addEventListener('click', closeSearchModal);
     closeBtn?.addEventListener('click', closeSearchModal);
