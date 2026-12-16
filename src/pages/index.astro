@@ -57,20 +57,31 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZon
   <div class="home">
     <section class="masthead" aria-labelledby="home-title">
       <div class="intro">
-        <p class="eyebrow">KNOW / HER · 性健康知识库</p>
-        <h1 id="home-title">把身体读懂一点</h1>
-        <p class="intro-copy">从避孕、月经到愉悦和亲密沟通。用中文读，再回到原出处。</p>
+        <p class="eyebrow">KNOW-HER / 性健康知识库</p>
+        <h1 id="home-title">自己的身体<span>自己读懂。</span></h1>
+        <p class="intro-copy">避孕、月经、愉悦与亲密关系。每篇附原出处。</p>
         <Search />
       </div>
-      <svg class="orbit" viewBox="0 0 280 248" fill="none" aria-hidden="true">
-        <circle cx="156" cy="123" r="91" fill="#F2D8DA" />
-        <path d="M49 174c8-59 119-147 174-122 35 16-9 90-65 125-47 30-113 38-109-3Z" stroke="#A55564" />
-        <path d="M61 198c-15-36 36-118 100-135 43-12 84 3 88 35 5 39-67 111-140 120-22 3-40-2-48-20Z" stroke="#A55564" />
-        <path d="M106 83c42-37 124-56 146-20 21 36-41 113-100 137-39 16-80 10-88-18-9-29 12-75 42-99Z" stroke="#A55564" />
-        <circle cx="62" cy="102" r="5" fill="#842F49" />
-        <circle cx="229" cy="142" r="7" fill="#842F49" />
-        <path d="M188 25v22m-11-11h22M30 154v18m-9-9h18" stroke="#842F49" stroke-linecap="round" />
-      </svg>
+      <figure class="poster" aria-hidden="true">
+        <div class="poster-kicker"><span>身体图谱 / FIELD NOTES</span><span>FIG. 01</span></div>
+        <svg viewBox="0 0 330 294" fill="none">
+          <defs>
+            <pattern id="poster-grid" width="18" height="18" patternUnits="userSpaceOnUse">
+              <path d="M18 0H0v18" stroke="#142134" stroke-opacity=".22" stroke-width=".6"/>
+            </pattern>
+          </defs>
+          <rect x="0" y="0" width="330" height="294" fill="url(#poster-grid)"/>
+          <circle cx="162" cy="136" r="105" stroke="#233BE2" stroke-width="1" stroke-dasharray="2 5"/>
+          <path d="M93 272c29-25 32-55 31-78-24-7-45-21-55-44-15-34-2-82 27-104C121 25 154 21 184 34c39 16 52 50 48 83l21 40-21 9-1 17-12 7-1 15c-1 16-14 23-29 22l-19-3c-3 18 2 35 16 48Z" fill="#233BE2"/>
+          <path d="M94 173c-20-43-10-80 12-105 22-25 56-31 83-15 22 13 29 35 30 62M116 188c-16-25-21-53-14-76 8-29 30-51 61-49 24 1 41 17 48 44M125 171c-9-22-7-47 4-64 16-27 49-34 69-8M147 179c-11-16-8-39 5-49 11-9 26-5 32 7 7 15-8 32-21 25-9-5-7-16 0-20" stroke="#E7F48B" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M203 122q9-8 18 0M237 164l-7 5 5 9m-20 38 19 17h65m-194-51-33 40H28M190 70l29-36h70" stroke="#142134" stroke-width="1.3" stroke-linecap="round"/>
+          <circle cx="106" cy="182" r="4" fill="#FF734B" stroke="#142134"/>
+          <circle cx="216" cy="215" r="4" fill="#FF734B" stroke="#142134"/>
+          <circle cx="190" cy="70" r="4" fill="#FF734B" stroke="#142134"/>
+          <path d="M23 37h18m-9-9v18m266 100h18m-9-9v18M45 257h9m-4.5-4.5v9" stroke="#142134" stroke-width="1.3"/>
+        </svg>
+        <figcaption><span>从提问开始，回到原出处。</span><span>KNOW-HER / INDEX</span></figcaption>
+      </figure>
     </section>
 
     <a class="urgent" href={`${base}guide/decision-tree/`}>
@@ -85,7 +96,7 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZon
 
     <section aria-labelledby="topic-title">
       <div class="section-heading">
-        <h2 id="topic-title">按主题阅读</h2>
+        <h2 id="topic-title" data-index="01 / TOPICS">从一个主题开始</h2>
         <a class="text-link" href="#article-library">查看全部文章 <span aria-hidden="true">↓</span></a>
       </div>
       <ul class="topic-grid">
@@ -98,7 +109,6 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZon
                 </svg>
               </span>
               <span class="topic-text"><strong>{topic.label}</strong><span>{topic.note}</span></span>
-              <span class="topic-arrow" aria-hidden="true">→</span>
             </a>
           </li>
         ))}
@@ -107,7 +117,7 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZon
 
     <section class="today" aria-label="今日阅读">
       <div class="section-heading">
-        <h2>今天读一点</h2>
+        <h2 data-index="02 / DAILY">每日精选</h2>
         <a class="text-link" href={`${base}glossary/`}>查词典 <span aria-hidden="true">→</span></a>
       </div>
       {featuredArticle && (
@@ -118,7 +128,7 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZon
 
     <section id="article-library" aria-labelledby="list-heading">
       <div class="section-heading">
-        <h2 id="list-heading">文章库</h2>
+        <h2 id="list-heading" data-index="03 / LIBRARY">文章库</h2>
         <a class="text-link" href={`${base}rss.xml`}>RSS 订阅 <span aria-hidden="true">→</span></a>
       </div>
       <div id="library-filter" class="library-filter" hidden>
@@ -179,78 +189,77 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZon
 
 <style>
   .home {
-    --home-accent: #842f49;
-    --home-ink: #302227;
-    --home-muted: #655659;
-    --home-rule: #e6d9d6;
-    display: grid; gap: clamp(1.5rem, 4vw, 2.5rem); color: var(--home-ink);
+    --ink:#142134; --blue:#233be2; --lime:#e7f48b; --paper:#f5f3eb; --line:#b8bdba; --muted:#445268;
+    color:var(--ink); display:grid; gap:clamp(1.75rem,4vw,3.5rem);
   }
-  .masthead {
-    position: relative; isolation: isolate; overflow: hidden;
-    border: 1px solid #ead8d9; border-radius: 1.5rem;
-    padding: clamp(1.25rem, 4.5vw, 2.75rem);
-    background: linear-gradient(115deg, #fffdfb 18%, #f7e7e8);
+  .masthead { display:grid; grid-template-columns:1.6fr 1fr; min-height:26rem; }
+  .intro { min-width:0; background:var(--blue); color:#fff; padding:clamp(1.5rem,4.5vw,3.7rem); }
+  .eyebrow { font:700 .72rem/1.5 ui-monospace,monospace; letter-spacing:.13em; color:#fff; }
+  .eyebrow::before { content:''; display:inline-block; width:.64rem; height:.64rem; margin-right:.55rem; background:var(--lime); }
+  h1 { margin:.65rem 0 1rem; font-size:clamp(2.75rem,6vw,5.45rem); line-height:1.06; font-weight:900; letter-spacing:-.065em; }
+  h1 span { display:block; color:var(--lime); }
+  .intro-copy { color:#fff; font-size:clamp(.9rem,1.5vw,1.08rem); line-height:1.65; margin-bottom:1.35rem; }
+  .poster { display:grid; grid-template-rows:auto 1fr auto; gap:.4rem; background:var(--lime); min-width:0; color:var(--ink); overflow:hidden; padding:1.1rem; margin:0; }
+  .poster-kicker,.poster figcaption { display:flex; justify-content:space-between; gap:.25rem; font:700 .67rem/1.5 ui-monospace,monospace; letter-spacing:.09em; }
+  .poster-kicker { border-bottom:1px solid var(--ink); padding-bottom:.5rem; }
+  .poster figcaption { border-top:1px solid var(--ink); padding-top:.5rem; }
+  .poster svg { width:100%; max-height:22rem; align-self:center; }
+  .urgent { display:flex; align-items:center; gap:.8rem; min-height:3.4rem; padding:.55rem 0; border-top:1px solid var(--ink); border-bottom:1px solid var(--ink); margin-top:calc(-.55 * clamp(1.75rem,4vw,3.5rem)); }
+  .urgent:hover { color:var(--blue); }
+  .urgent-icon { display:grid; place-items:center; width:2.15rem; height:2.15rem; flex:none; background:#ff734b; }
+  .urgent strong { font-size:1.03rem; font-weight:850; }
+  .urgent-copy { color:var(--muted); font-size:.82rem; margin-inline-start:.6rem; }
+  .arrow { margin-inline-start:auto; font-size:1.3rem; }
+  .section-heading { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.2rem 1rem; margin-bottom:.65rem; }
+  h2 { font-size:clamp(1.65rem,3.5vw,2.55rem); font-weight:880; letter-spacing:-.055em; }
+  .section-heading h2::before { content:attr(data-index); display:block; margin-bottom:.25rem; color:var(--blue); font:800 .68rem/1.4 ui-monospace,monospace; letter-spacing:.13em; }
+  .text-link { color:var(--blue); font-weight:750; font-size:.83rem; text-decoration:underline; text-underline-offset:.23em; cursor:pointer; min-height:44px; display:inline-flex; align-items:center; gap:.35rem; }
+  .topic-grid,.article-grid { list-style:none; display:grid; gap:0; grid-template-columns:repeat(2,minmax(0,1fr)); padding:0; }
+  .topic-grid { border-top:1px solid var(--ink); border-left:1px solid var(--ink); counter-reset:chapter; }
+  .topic { display:grid; gap:.7rem; min-height:8.1rem; height:100%; padding:.9rem 1rem; border-bottom:1px solid var(--ink); border-right:1px solid var(--ink); }
+  .topic:hover { background:var(--lime); }
+  .topic-mark { display:flex; justify-content:space-between; align-items:center; color:var(--blue); counter-increment:chapter; font:800 .77rem/1.4 ui-monospace,monospace; }
+  .topic-mark::before { content:'0' counter(chapter); }
+  .topic-text { display:grid; min-width:0; gap:.17rem; align-content:end; }
+  .topic-text strong { font-size:clamp(1.06rem,2vw,1.45rem); font-weight:870; letter-spacing:-.035em; }
+  .topic-text span { color:var(--muted); font-size:.76rem; }
+  .today > :global(section) { margin-bottom:.7rem; border-color:var(--ink); border-radius:0; box-shadow:none; background:#fffefa; }
+  #article-library { scroll-margin-top:5rem; }
+  .library-filter:not([hidden]) { display:flex; flex-wrap:wrap; gap:.35rem .75rem; justify-content:space-between; align-items:center; }
+  .filters { display:flex; flex-wrap:wrap; gap:.35rem; }
+  .filters button { cursor:pointer; border:1px solid var(--line); min-height:44px; padding:.25rem .65rem; font-size:.84rem; font-weight:650; }
+  .filters button[aria-pressed="true"] { background:var(--blue); color:white; border-color:var(--blue); }
+  .filters button:hover:not([aria-pressed="true"]) { background:var(--lime); }
+  .article-count { color:var(--muted); font-size:.79rem; margin:.65rem 0 .75rem; }
+  .article-grid { column-gap:1.5rem; }
+  .article-card { min-width:0; border-top:1px solid var(--line); padding:1rem 0 1.15rem; }
+  .article-card:hover { border-color:var(--blue); }
+  .article-card article { display:flex; flex-direction:column; height:100%; gap:.5rem; }
+  .article-card h3 { font-weight:840; font-size:clamp(1.08rem,2vw,1.3rem); line-height:1.38; overflow-wrap:anywhere; }
+  .article-card h3 a:hover { text-decoration:underline; text-underline-offset:.18em; color:var(--blue); }
+  .article-label { color:var(--blue); font-size:.76rem; font-weight:750; }
+  .article-summary { color:var(--muted); line-height:1.68; font-size:.87rem; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+  .article-meta { color:var(--muted); margin-top:auto; padding-top:.3rem; font-size:.75rem; display:flex; gap:.25rem .7rem; flex-wrap:wrap; }
+  .article-meta time::before { content:'·'; margin-inline-end:.7rem; }
+  .empty-state { color:var(--muted); font-size:.88rem; }
+  .home :is(a,button):focus-visible { outline:2px solid var(--blue); outline-offset:3px; }
+  @media (min-width:900px) { .topic-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  @media (max-width:760px) {
+    .masthead { grid-template-columns:1fr; min-height:0; }
+    .poster { grid-template:minmax(0,1fr) minmax(0,1fr) / minmax(0,1fr) minmax(0,1fr); align-items:center; height:6.2rem; padding:.85rem 1rem; }
+    .poster-kicker { justify-content:initial; border:0; padding-bottom:0; }
+    .poster-kicker span:last-child { display:none; }
+    .poster svg { grid-area:1 / 2 / 3 / 3; width:100%; min-height:0; height:100%; max-height:5rem; justify-self:end; align-self:center; }
+    .poster figcaption { display:block; border:0; padding:0; font-size:.64rem; }
+    .poster figcaption span:last-child { display:none; }
   }
-  .intro { position: relative; z-index: 1; max-width: 34rem; }
-  .eyebrow { color: var(--home-accent); font-weight: 750; font-size: .72rem; letter-spacing: .13em; }
-  h1 { padding: .55rem 0 .65rem; font-size: clamp(1.85rem, 5.5vw, 3.75rem); line-height: 1.17; font-weight: 820; letter-spacing: -.045em; }
-  .intro-copy { color: var(--home-muted); font-size: clamp(.87rem, 2vw, 1rem); line-height: 1.7; margin-bottom: 1rem; }
-  .orbit { position: absolute; pointer-events: none; right: -16px; top: 50%; transform: translateY(-50%); width: clamp(10rem, 30vw, 18rem); opacity: .86; }
-  .urgent { display: flex; gap: .75rem; align-items: center; min-height: 3.6rem; padding: .65rem 1rem; background: #fff6ef; border: 1px solid #ecd5c5; border-radius: .9rem; color: #713b25; }
-  .urgent:hover { background: #faeee3; }
-  .urgent strong { font-size: .94rem; }
-  .urgent-copy { color: #714f42; font-size: .8rem; margin-inline-start: .6rem; }
-  .urgent-icon { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border: 1px solid #e8cbb8; border-radius: 50%; }
-  .arrow { margin-left: auto; }
-  .section-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 1rem; margin-bottom: .75rem; }
-  h2 { font-size: clamp(1.3rem, 2.5vw, 1.65rem); font-weight: 780; letter-spacing: -.025em; }
-  .text-link { color: var(--home-accent); font-weight: 700; font-size: .82rem; text-decoration: underline; text-underline-offset: .24em; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: .35rem; }
-  .topic-grid, .article-grid { list-style: none; display: grid; gap: .65rem; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; }
-  .topic {
-    position: relative; display: flex; gap: .7rem; align-items: center;
-    height: 100%; min-height: 4.15rem; padding: .7rem .85rem; border-radius: .9rem;
-    border: 1px solid var(--home-rule); background: #fffdfb;
-  }
-  .topic:hover, .article-card:focus-within, .article-card:hover { border-color: #bb8593; background-color: #fff9f9; }
-  .topic-mark { display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; background: #f2e7eb; color: var(--home-accent); border-radius: .65rem; }
-  [data-topic="body"] .topic-mark { background: #e7edf3; color: #385774; }
-  [data-topic="contraception"] .topic-mark { background: #e5efe8; color: #365f4b; }
-  [data-topic="intimacy"] .topic-mark { background: #eee8f4; color: #584775; }
-  .topic-text { display: grid; min-width: 0; gap: .12rem; }
-  .topic-text strong { font-size: .94rem; }
-  .topic-text span { color: var(--home-muted); font-size: .74rem; }
-  .topic-arrow { margin-left: auto; color: var(--home-accent); align-self: flex-start; }
-  .today > :global(section) { margin-bottom: .8rem; }
-  #article-library { scroll-margin-top: 5rem; }
-  .library-filter:not([hidden]) { display: flex; flex-wrap: wrap; gap: .35rem .75rem; justify-content: space-between; align-items: center; }
-  .filters { display: flex; flex-wrap: wrap; gap: .35rem; }
-  .filters button { cursor: pointer; background: #fffdfb; border: 1px solid var(--home-rule); border-radius: .6rem; min-height: 44px; padding: .25rem .65rem; font-size: .84rem; font-weight: 650; }
-  .filters button[aria-pressed="true"] { background: var(--home-accent); color: white; border-color: var(--home-accent); }
-  .filters button:hover:not([aria-pressed="true"]) { background: #f8ebee; }
-  .article-count { color: var(--home-muted); font-size: .82rem; margin: .5rem 0 .75rem; }
-  .article-card { min-width: 0; border: 1px solid var(--home-rule); border-radius: 1rem; background: #fffdfb; padding: 1rem; }
-  .article-card article { height: 100%; display: flex; flex-direction: column; gap: .55rem; }
-  .article-card h3 { font-weight: 740; font-size: 1.07rem; line-height: 1.45; overflow-wrap: anywhere; }
-  .article-card h3 a { display: inline; text-decoration: underline; text-decoration-color: #c8a6af; text-underline-offset: .18em; }
-  .article-card h3 a:hover { color: var(--home-accent); }
-  .article-label { color: var(--home-accent); font-size: .76rem; font-weight: 750; }
-  .article-summary { color: var(--home-muted); line-height: 1.68; font-size: .87rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  .article-meta { color: var(--home-muted); border-top: 1px solid var(--home-rule); margin-top: auto; padding-top: .55rem; font-size: .75rem; display: flex; gap: .25rem .7rem; justify-content: space-between; flex-wrap: wrap; }
-  .empty-state { color: var(--home-muted); font-size: .88rem; }
-  .home :is(a, button):focus-visible { outline: 2px solid var(--home-accent); outline-offset: 3px; }
-  @media (max-width: 739px) {
-    .orbit { opacity: .22; width: 13rem; right: -4.8rem; top: 2.6rem; }
-  }
-  @media (max-width: 560px) {
-    .article-grid { grid-template-columns: minmax(0, 1fr); }
-    .topic { gap: .5rem; padding: .55rem; }
-    .topic-mark { width: 1.8rem; height: 1.8rem; }
-    .topic-mark svg { width: 16px; height: 16px; }
-    .topic-arrow { display: none; }
-    .topic-text span { font-size: .695rem; }
-    .urgent-copy { display: block; margin: 0; }
-  }
-  @media (min-width: 940px) {
-    .topic-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width:560px) {
+    h1 { font-size:clamp(2.3rem,9vw,3.5rem); }
+    .intro { padding:1.3rem 1rem .95rem; }
+    .intro-copy { margin-bottom:.85rem; }
+    .article-grid { grid-template-columns:minmax(0,1fr); }
+    .topic { min-height:6rem; padding:.6rem; gap:.45rem; }
+    .topic-mark svg { width:17px; height:17px; }
+    .urgent-copy { display:block; margin:0; }
   }
 </style>

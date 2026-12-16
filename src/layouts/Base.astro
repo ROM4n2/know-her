@@ -105,13 +105,13 @@ const validArticleUrls = allArticles
     <meta name="theme-color" content="#FAF8F5" />
     <slot name="head" />
   </head>
-  <body class="flex min-h-screen flex-col bg-[#FAF8F5] text-[#2A2620] antialiased selection:bg-rose-100 selection:text-rose-900">
+  <body class:list={['flex min-h-screen flex-col text-[#2A2620] antialiased selection:bg-rose-100 selection:text-rose-900', wide ? 'editorial-shell bg-[#f5f3eb]' : 'bg-[#FAF8F5]']}>
     <AgePreferenceBanner />
 
     {/* 桌面端与平板顶栏 */}
-    <header class="border-b border-[#15140F]/10 bg-[#FAF8F5]/90 backdrop-blur-md sticky top-0 z-40">
-      <div class:list={['mx-auto flex w-full items-center justify-between gap-2 px-4 py-2 sm:py-3.5', wide ? 'max-w-5xl' : 'max-w-3xl']}>
-        <a href={base} class="flex items-center gap-2.5 group">
+    <header class:list={['border-b border-[#15140F]/10 bg-[#FAF8F5]/90 backdrop-blur-md sticky top-0 z-40', wide && 'editorial-header']}>
+      <div class:list={['mx-auto flex w-full items-center justify-between gap-2 px-4 py-2 sm:py-3.5', wide ? 'max-w-6xl' : 'max-w-3xl']}>
+        <a href={base} class="flex items-center gap-2.5 group editorial-brand">
           <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#15140F] text-white shadow-2xs group-hover:bg-rose-600 transition-colors">
             <svg class="w-4 h-4 text-rose-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 3c-4.5 4.5-6 9-3 12 3 3 7.5 1.5 12-3-4.5-4.5-6-9-9-9Z"/>
@@ -158,8 +158,26 @@ const validArticleUrls = allArticles
       </div>
     </header>
 
+    <style>
+      .editorial-header { background:#f5f3eb; border-color:#142134; }
+      .editorial-header .editorial-brand { color:#142134; }
+      .editorial-header .editorial-brand > span { background:#233be2; border-radius:0; }
+      .editorial-header .editorial-brand svg { color:#e7f48b; }
+      .editorial-header .editorial-brand div > span:first-child { font-weight:900; letter-spacing:-.055em; }
+      .editorial-header nav :is(a,button):focus-visible { outline:2px solid #233be2; outline-offset:3px; }
+      .editorial-header nav :is(a,button) { border-radius:0; }
+      .editorial-shell :global(#search-modal-backdrop + div) {
+        background:#f5f3eb; border:2px solid #142134; border-radius:0;
+      }
+      .editorial-shell :global(#search-modal-input) {
+        border-color:#233be2; border-radius:0;
+      }
+      .editorial-shell :global(nav[aria-label="移动端快捷导航"]) { background:#f5f3eb; border-color:#142134; }
+      .editorial-shell :global(nav[aria-label="移动端快捷导航"] [aria-current="page"]) { color:#233be2; }
+    </style>
+
     {/* 主内容区域：移动端保留吸底导航避让高度 */}
-    <main class:list={['mx-auto w-full flex-1 px-4 pb-24 pt-4 sm:pt-8 sm:pb-12', wide ? 'max-w-5xl' : 'max-w-3xl']}>
+    <main class:list={['mx-auto w-full flex-1 px-4 pb-24 pt-4 sm:pt-8 sm:pb-12', wide ? 'max-w-6xl' : 'max-w-3xl']}>
       <slot />
     </main>
 

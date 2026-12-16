@@ -34,17 +34,17 @@ const INTENT_PILLS = [
 </div>
 
 <style>
-  .quick-search { width: 100%; max-width: 28rem; color: #842f49; }
+  .quick-search { width: 100%; max-width: 28rem; color: #fff; }
   #global-search-btn {
-    display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 3.1rem;
-    border: 1px solid #ce9da8; border-radius: .8rem; background: #fffdfa;
+    display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 3.1rem; color:#142134;
+    border: 1px solid #e7f48b; border-radius: 0; background: #e7f48b;
     padding: .55rem .8rem; text-align: left; cursor: pointer; font-size: .94rem; font-weight: 700;
   }
-  #global-search-btn:hover { border-color: #842f49; background: #fff9fa; }
-  kbd { margin-left: auto; border-radius: .35rem; background: #f7eaed; padding: .05rem .45rem; }
+  #global-search-btn:hover { border-color: #fff; background: #fff9fa; }
+  kbd { margin-left: auto; border:1px solid #142134; background: transparent; padding: .05rem .45rem; }
   summary { display: list-item; cursor: pointer; font-size: .79rem; font-weight: 650; padding-block: .7rem; min-height: 44px; }
   ul { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; padding: 0; }
-  .intent-pill { display: flex; gap: .4rem; align-items: center; min-height: 44px; padding: .35rem .6rem; background: #fffdfb; border-radius: .55rem; border: 1px solid #ead4da; font-size: .8rem; }
-  .quick-search :is(button, a, summary):focus-visible { outline: 2px solid #842f49; outline-offset: 2px; }
+  .intent-pill { display: flex; gap: .4rem; align-items: center; min-height: 44px; padding: .35rem .6rem; background: #fffefa; color:#142134; border: 1px solid #fffefa; font-size: .8rem; }
+  .quick-search :is(button, a, summary):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   @media (pointer: coarse) { kbd { display: none; } }
 </style>
