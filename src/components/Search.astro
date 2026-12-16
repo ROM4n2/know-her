@@ -1,4 +1,6 @@
 ---
+interface Props { placement?: 'cover' | 'inline'; }
+const { placement = 'cover' } = Astro.props;
 const base = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
@@ -13,7 +15,7 @@ const INTENT_PILLS = [
 ];
 ---
 
-<div class="quick-search" data-pagefind-ignore>
+<div class:list={['quick-search', placement === 'inline' && 'inline-search']} data-pagefind-ignore>
   <button type="button" id="global-search-btn" aria-haspopup="dialog" aria-controls="search-modal-container">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
       <circle cx="11" cy="11" r="6.5" />
@@ -46,5 +48,8 @@ const INTENT_PILLS = [
   ul { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; padding: 0; }
   .intent-pill { display: flex; gap: .4rem; align-items: center; min-height: 44px; padding: .35rem .6rem; background: #fffefa; color:#142134; border: 1px solid #fffefa; font-size: .8rem; }
   .quick-search :is(button, a, summary):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .inline-search { color: var(--edition-ink); }
+  .inline-search .intent-pill { border-color: var(--edition-rule); background: transparent; }
+  .inline-search :is(button, a, summary):focus-visible { outline-color: var(--edition-blue); }
   @media (pointer: coarse) { kbd { display: none; } }
 </style>

@@ -18,7 +18,7 @@ scripts/test_reading_ux.py — 长文阅读体验与目录导视契约测试
    - 包含 #table-of-contents
    - 过滤 depth 2 与 depth 3 (H2/H3) 标题
    - 包含 IntersectionObserver 实现滚动高亮当前章节 (包含 .toc-link 与 active 类)
-   - 采用 Academic Modern Editorial 设计系统配色 (#15140F, #FAF8F5, #5A5448, rose-600)
+   - 目录选中状态使用与封面一致的编辑版式强调色
    - 零 emoji 纯净风格
 5. 构建与自动化回归门禁 (package.json):
    - test:graph 中包含 python -X utf8 scripts/test_reading_ux.py
@@ -155,10 +155,10 @@ def test_table_of_contents_contract():
     if "active-toc-link" not in content and "active" not in content:
         errors.append("TableOfContents.astro 必须提供高亮激活样式类 (如 active-toc-link)")
 
-    # 5. Academic Modern Editorial 配色规范检查 (#15140F, #FAF8F5, #5A5448, rose-600)
-    for color in ["#15140F", "#FAF8F5", "#5A5448", "rose-600"]:
-        if color.lower() not in content.lower():
-            errors.append(f"TableOfContents.astro 缺少 Academic Modern Editorial 标志性配色 '{color}'")
+    # 5. 选中章节使用全站编辑版式的强调色。
+    active_rule = re.search(r"\.toc-link\.active-toc-link\s*\{([^}]*)\}", content)
+    if not active_rule or "color: var(--edition-blue)" not in active_rule.group(1):
+        errors.append("TableOfContents.astro 选中章节须使用编辑版式强调色")
 
     # 6. 零 emoji
     emojis = EMOJI_PATTERN.findall(content)

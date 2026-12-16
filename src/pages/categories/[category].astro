@@ -5,6 +5,7 @@
  */
 import { getCollection, type CollectionEntry } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import EditionHeading from '../../components/EditionHeading.astro';
 import Search from '../../components/Search.astro';
 import { CATEGORIES, type CategoryKey } from '../../consts';
 
@@ -61,137 +62,76 @@ const CATEGORY_META: Record<CategoryKey, { title: string; desc: string; code: st
 };
 
 const meta = CATEGORY_META[categoryKey];
+const chapterNumbers: Record<CategoryKey, string> = { contraception: '01', body: '02', pleasure: '03', intimacy: '04' };
 
 const base = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
 ---
 
-<Base
-  title={`${meta.title} · ${categoryInfo.label} | know-her`}
-  description={meta.desc}
->
-  {/* 面包屑导航 */}
-  <nav class="mb-6 flex items-center gap-2 text-xs text-gray-400">
-    <a href={base} class="hover:text-rose-600 transition-colors">首页</a>
-    <span>/</span>
-    <span class="text-gray-400">专题分类</span>
-    <span>/</span>
-    <span class="font-medium text-gray-700">{categoryInfo.label}</span>
+<Base title={`${meta.title} · ${categoryInfo.label} | know-her`} description={meta.desc} edition="index">
+  <nav class="edition-crumbs" aria-label="当前位置">
+    <a href={base}>首页</a><span aria-hidden="true">/</span><span>{categoryInfo.label}</span>
   </nav>
 
-  {/* 专题 Hero Banner */}
-  <header class="mb-8 rounded-3xl border border-[#15140F]/15 bg-white p-6 sm:p-7 shadow-[3px_3px_0_rgba(21,20,15,0.08)]">
-    <div class="flex items-center gap-2 mb-3">
-      <span class="font-mono text-xs font-bold text-[#8B8676] tracking-wider uppercase">
-        TOPIC // {meta.code}
-      </span>
-      <span class:list={['rounded-full border px-3 py-0.5 text-xs font-semibold', categoryInfo.cls]}>
-        {categoryInfo.label} 专题
-      </span>
-      <span class="text-xs text-[#8B8676] ml-auto font-mono">共 {articles.length} 篇精选</span>
-    </div>
+  <EditionHeading kicker={`专题 / ${meta.code}`} title={meta.title} number={chapterNumbers[categoryKey]}>
+    {meta.desc}
+  </EditionHeading>
 
-    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#15140F] mb-2 leading-snug">
-      {meta.title}
-    </h1>
-    <p class="text-xs sm:text-sm text-[#5A5448] leading-relaxed max-w-2xl">
-      {meta.desc}
-    </p>
-
-    {/* 其他分类快捷切换 */}
-    <div class="mt-5 pt-4 border-t border-[#15140F]/10 flex flex-wrap items-center gap-2 text-xs">
-      <span class="text-[#8B8676] mr-1">查看其他专题：</span>
-      {Object.entries(CATEGORIES).map(([key, item]) => {
-        if (key === categoryKey) return null;
-        return (
-          <a
-            href={`${base}categories/${key}/`}
-            class="rounded-full border border-stone-200 bg-[#FAF8F5] px-3 py-1 text-[#5A5448] hover:border-stone-300 hover:text-rose-600 transition-colors"
-          >
-            {item.label}
+  <div class="topic-layout">
+    <aside class="topic-rail" aria-label="专题工具">
+      <Search placement="inline" />
+      <nav class="topic-links" aria-label="专题切换">
+        <p class="edition-kicker">浏览专题</p>
+        {(Object.keys(chapterNumbers) as CategoryKey[]).map((key) => (
+          <a href={`${base}categories/${key}/`} aria-current={key === categoryKey ? 'page' : undefined}>
+            <span>{CATEGORIES[key].label}</span><span aria-hidden="true">{key === categoryKey ? '•' : '→'}</span>
           </a>
-        );
-      })}
-    </div>
-  </header>
+        ))}
+      </nav>
+    </aside>
 
-  {/* 搜索 */}
-  <section class="mb-8" aria-label="专题检索">
-    <Search placeholder={`在【${categoryInfo.label}】中搜索关键词…`} />
-  </section>
-
-  {/* 文章列表 */}
-  <section aria-label="专题文章列表">
-    {articles.length > 0 ? (
-      <div class="space-y-4">
-        {articles.map((article) => {
-          const dateStr = article.data.pubDate.toLocaleDateString('zh-CN', {
-            year: 'numeric',
-            month: 'numeric',
-            day: 'numeric',
-          });
-
-          return (
-            <article class="group rounded-2xl border border-gray-100 bg-white p-5 shadow-xs transition-all hover:border-rose-200 hover:shadow-md">
-              <div class="flex flex-wrap items-center gap-2 mb-2 text-xs">
-                <span class:list={['rounded-full border px-2.5 py-0.5 font-medium', categoryInfo.cls]}>
-                  {categoryInfo.label}
-                </span>
-                <span class="text-gray-400">·</span>
-                <span class="text-gray-500">来源：{article.data.source_name}</span>
-                <span class="text-gray-400">·</span>
-                <time class="text-gray-400" datetime={article.data.pubDate.toISOString()}>
-                  {dateStr}
-                </time>
-              </div>
-
-              <h2 class="text-base sm:text-lg font-bold text-gray-900 group-hover:text-rose-600 transition-colors leading-snug">
-                <a href={`${base}articles/${article.id}/`} class="hover:underline">
-                  {article.data.title}
+    <section class="topic-list" aria-label="专题文章列表">
+      <div class="list-heading"><p class="edition-kicker">阅读索引</p><span>{articles.length} 篇精选</span></div>
+      {articles.length > 0 ? (
+        <ol>
+          {articles.map((article) => (
+            <li>
+              <article>
+                <div class="topic-meta">
+                  <time datetime={article.data.pubDate.toISOString()}>{article.data.pubDate.toLocaleDateString('zh-CN')}</time>
+                  <span>{article.data.source_name}</span>
+                </div>
+                <h2><a class="edition-link" href={`${base}articles/${article.id}/`}>{article.data.title}</a></h2>
+                <p>{article.data.summary}</p>
+                <a class="edition-link source-link" href={article.data.source_url} target="_blank" rel="noopener noreferrer">
+                  原文链接 <span aria-hidden="true">↗︎</span>
                 </a>
-              </h2>
-
-              <p class="mt-2 text-xs sm:text-sm text-gray-600 line-clamp-2 leading-relaxed">
-                {article.data.summary}
-              </p>
-
-              <div class="mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-gray-50 text-xs">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  {article.data.tags.map((tag: string) => (
-                    <span class="rounded bg-gray-50 px-2 py-0.5 text-gray-500">
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-
-                <div class="flex items-center gap-3">
-                  <a
-                    href={article.data.source_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="text-gray-400 hover:text-rose-600 transition-colors"
-                    title="在原出处查阅"
-                  >
-                    原文链接 ↗
-                  </a>
-                  <a
-                    href={`${base}articles/${article.id}/`}
-                    class="font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-0.5"
-                  >
-                    <span>阅读导读</span>
-                    <span>→</span>
-                  </a>
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    ) : (
-      <div class="rounded-2xl border border-dashed border-gray-200 bg-white p-12 text-center text-sm text-gray-400">
-        该专题暂未收录文章，正在策展中…
-      </div>
-    )}
-  </section>
+              </article>
+            </li>
+          ))}
+        </ol>
+      ) : <p class="py-8">该专题暂未收录文章，正在策展中…</p>}
+    </section>
+  </div>
 </Base>
+
+<style>
+  .topic-layout { display:grid; gap:2rem; }
+  .topic-rail, .topic-list { min-width:0; }
+  .topic-links { margin-top:1.2rem; }
+  .topic-links p { margin-bottom:.55rem; }
+  .topic-links a { display:flex; justify-content:space-between; gap:.35rem; align-items:center; min-height:44px; border-top:1px solid var(--edition-rule); font-size:.88rem; }
+  .topic-links a:hover, .topic-links a[aria-current] { color:var(--edition-blue); }
+  .topic-links a[aria-current] { font-weight:800; }
+  .list-heading { display:flex; justify-content:space-between; gap:1rem; align-items:center; color:var(--edition-muted); font-size:.85rem; padding-bottom:.65rem; }
+  ol { list-style:none; margin:0; padding:0; counter-reset:entry; }
+  li { border-top:1px solid var(--edition-rule); counter-increment:entry; display:grid; grid-template-columns:2rem minmax(0,1fr); gap:.6rem; padding-block:1.15rem 1.45rem; }
+  li::before { content:counter(entry,decimal-leading-zero); font:800 .75rem/1.5 ui-monospace,monospace; color:var(--edition-blue); }
+  .topic-meta { display:flex; flex-wrap:wrap; gap:.15rem .75rem; font-size:.78rem; color:var(--edition-muted); }
+  h2 { font-size:clamp(1.2rem,2.2vw,1.7rem); font-weight:850; line-height:1.26; margin:.4rem 0; }
+  article > p { color:var(--edition-muted); font-size:.92rem; line-height:1.65; }
+  .source-link { display:inline-flex; align-items:center; gap:.3rem; min-height:44px; color:var(--edition-blue); font-size:.8rem; }
+  @media (min-width:48rem) { .topic-layout { grid-template-columns:minmax(12rem,.75fr) minmax(0,2fr); gap:clamp(2rem,6vw,5rem); } }
+  @media (max-width:47.99rem) { .topic-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 1rem; } .topic-links p { grid-column:1/-1; } }
+</style>

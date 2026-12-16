@@ -3,6 +3,7 @@
  * /how-we-source/ — 信源标准与循证分级公开声明
  * 落实 ADR-0002 与 HowToLiveBetter / NHS Service Manual 循证方法论
  */
+import EditionHeading from '../components/EditionHeading.astro';
 import Base from '../layouts/Base.astro';
 
 const base = import.meta.env.BASE_URL.endsWith('/')
@@ -11,29 +12,21 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 ---
 
 <Base
+  edition="reference"
   title="信源遴选标准与循证分级体系 | know-her"
   description="know-her 如何确保每一篇科普的科学性与真实性？详尽公开我们的信源准入清单、Tier A/B/C 循证分级标准、零 404 外链硬门禁与人工审阅流程。"
 >
-  <nav class="mb-6 flex items-center gap-2 text-xs text-[#8B8676]">
-    <a href={base} class="hover:text-rose-600 transition-colors">首页</a>
+  <nav class="edition-crumbs" aria-label="当前位置">
+    <a href={base}>首页</a>
     <span>/</span>
     <span class="text-[#2A2620]">信源标准与循证分级</span>
   </nav>
 
   <article class="space-y-10">
     {/* Hero Section */}
-    <header class="border-b border-[#15140F]/10 pb-8">
-      <div class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-200/80 px-3 py-1 text-xs font-semibold text-rose-700 mb-3 shadow-2xs">
-        <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
-        <span>循证科普承诺 · 拒绝伪科学与恐吓营销</span>
-      </div>
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-[#15140F] tracking-tight leading-snug">
-        我们如何遴选信源与核验证据？
-      </h1>
-      <p class="mt-3 text-xs sm:text-sm text-[#5A5448] leading-relaxed max-w-2xl">
-        在两性与妇科健康领域，信息的偏误往往会带来巨大的恐慌与不必要的医疗负担。know-her 坚持<strong>“来源可溯、证据分级、人工复核、零死链硬门禁”</strong>的策展标准，透明公开每一项收录原则。
-      </p>
-    </header>
+    <EditionHeading kicker="说明 / SOURCES" title="我们如何核验证据？">
+      在两性与妇科健康领域，信息的偏误往往会带来巨大的恐慌与不必要的医疗负担。know-her 坚持<strong>“来源可溯、证据分级、人工复核、零死链硬门禁”</strong>的策展标准，透明公开每一项收录原则。
+    </EditionHeading>
 
     {/* Section 1: 准入与否决清单 */}
     <section class="space-y-4">
@@ -41,7 +34,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
         <span>一、信源准入与一票否决准则</span>
       </h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-        <div class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5 space-y-2.5 shadow-2xs">
+        <div class="edition-rule py-4 space-y-2 text-sm leading-relaxed">
           <div class="font-bold text-emerald-900 flex items-center gap-1.5">
             <span class="rounded-sm bg-emerald-700 px-1.5 py-0.2 text-[10px] font-mono font-bold text-white uppercase tracking-wider">
               WHITELIST
@@ -57,7 +50,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
           </ul>
         </div>
 
-        <div class="rounded-2xl border border-rose-200 bg-rose-50/50 p-5 space-y-2.5 shadow-2xs">
+        <div class="edition-rule py-4 space-y-2 text-sm leading-relaxed">
           <div class="font-bold text-rose-900 flex items-center gap-1.5">
             <span class="rounded-sm bg-rose-600 px-1.5 py-0.2 text-[10px] font-mono font-bold text-white uppercase tracking-wider">
               BLACKLIST
@@ -85,7 +78,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
       </p>
 
       <div class="space-y-3 text-xs sm:text-sm">
-        <div class="rounded-2xl border border-[#15140F]/12 bg-white p-5 shadow-2xs">
+        <div class="edition-rule py-4 space-y-2 text-sm leading-relaxed">
           <div class="flex items-center gap-2 mb-2">
             <span class="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 font-bold text-xs font-mono">
               Tier A · 国际金标准
@@ -97,7 +90,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
           </p>
         </div>
 
-        <div class="rounded-2xl border border-[#15140F]/12 bg-white p-5 shadow-2xs">
+        <div class="edition-rule py-4 space-y-2 text-sm leading-relaxed">
           <div class="flex items-center gap-2 mb-2">
             <span class="rounded-full bg-blue-100 text-blue-800 px-2.5 py-0.5 font-bold text-xs font-mono">
               Tier B · 临床专科共识
@@ -109,7 +102,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
           </p>
         </div>
 
-        <div class="rounded-2xl border border-[#15140F]/12 bg-white p-5 shadow-2xs">
+        <div class="edition-rule py-4 space-y-2 text-sm leading-relaxed">
           <div class="flex items-center gap-2 mb-2">
             <span class="rounded-full bg-purple-100 text-purple-800 px-2.5 py-0.5 font-bold text-xs font-mono">
               Tier C · 专业机构深度科普
@@ -128,7 +121,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
       <h2 class="text-lg sm:text-xl font-bold text-[#15140F] flex items-center gap-2">
         <span>三、人机协同流程与 CI 零 404 硬门禁</span>
       </h2>
-      <div class="rounded-2xl border border-[#15140F]/15 bg-white p-5 text-xs sm:text-sm text-[#2A2620] space-y-3 leading-relaxed shadow-[2px_2px_0_rgba(21,20,15,0.06)]">
+      <div class="edition-rule py-4 space-y-2 text-sm leading-relaxed">
         <p>
           为了彻底避免互联网常见的“死链”与大模型“胡言乱语”，know-her 采取严格的人机协同分工：
         </p>

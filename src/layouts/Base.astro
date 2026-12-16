@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import '../styles/editorial.css';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import AgePreferenceBanner from '../components/AgePreferenceBanner.astro';
 import MedicalDisclaimer from '../components/MedicalDisclaimer.astro';
@@ -17,6 +18,7 @@ interface Props {
   author?: string;
   tags?: string[];
   wide?: boolean;
+  edition?: 'reading' | 'index' | 'reference';
 }
 
 const {
@@ -28,7 +30,10 @@ const {
   author,
   tags = [],
   wide = false,
+  edition,
 } = Astro.props;
+
+const editorial = wide || edition !== undefined;
 
 const base = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
@@ -105,12 +110,12 @@ const validArticleUrls = allArticles
     <meta name="theme-color" content="#FAF8F5" />
     <slot name="head" />
   </head>
-  <body class:list={['flex min-h-screen flex-col text-[#2A2620] antialiased selection:bg-rose-100 selection:text-rose-900', wide ? 'editorial-shell bg-[#f5f3eb]' : 'bg-[#FAF8F5]']}>
+  <body class:list={['flex min-h-screen flex-col text-[#2A2620] antialiased selection:bg-rose-100 selection:text-rose-900', editorial ? 'editorial-shell bg-[#f5f3eb]' : 'bg-[#FAF8F5]']}>
     <AgePreferenceBanner />
 
     {/* 桌面端与平板顶栏 */}
-    <header class:list={['border-b border-[#15140F]/10 bg-[#FAF8F5]/90 backdrop-blur-md sticky top-0 z-40', wide && 'editorial-header']}>
-      <div class:list={['mx-auto flex w-full items-center justify-between gap-2 px-4 py-2 sm:py-3.5', wide ? 'max-w-6xl' : 'max-w-3xl']}>
+    <header class:list={['border-b border-[#15140F]/10 bg-[#FAF8F5]/90 backdrop-blur-md sticky top-0 z-40', editorial && 'editorial-header']}>
+      <div class:list={['mx-auto flex w-full items-center justify-between gap-2 px-4 py-2 sm:py-3.5', editorial ? 'max-w-6xl' : 'max-w-3xl']}>
         <a href={base} class="flex items-center gap-2.5 group editorial-brand">
           <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#15140F] text-white shadow-2xs group-hover:bg-rose-600 transition-colors">
             <svg class="w-4 h-4 text-rose-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -164,9 +169,13 @@ const validArticleUrls = allArticles
       .editorial-header .editorial-brand svg { color:#e7f48b; }
       .editorial-header .editorial-brand div > span:first-child { font-weight:900; letter-spacing:-.055em; color:white; }
       .editorial-header .editorial-brand div > span:nth-child(2) { color:#fff; }
-      .editorial-header nav :is(a,button) { border:0; border-radius:0; color:#fff; background:transparent; box-shadow:none; }
-      .editorial-header nav :is(a,button):hover { color:#e7f48b; }
-      .editorial-header nav :is(a,button):focus-visible { outline:2px solid #e7f48b; outline-offset:3px; }
+      .editorial-header nav :is(a,button), .editorial-header :global(#lang-switch-btn) { white-space:nowrap; border:0; border-radius:0; color:#fff; background:transparent; box-shadow:none; }
+      .editorial-header nav :is(a,button):hover, .editorial-header :global(#lang-switch-btn):hover { color:#e7f48b; }
+      .editorial-header nav :is(a,button):focus-visible, .editorial-header :global(#lang-switch-btn):focus-visible { outline:2px solid #e7f48b; outline-offset:3px; }
+      .editorial-header .editorial-brand { flex-shrink:0; white-space:nowrap; }
+      .editorial-header :global(#lang-switch-btn) { min-height:44px; padding-inline:.25rem; }
+      @media (min-width:40rem) { .editorial-header :global(#lang-switch-btn) { min-height:0; } }
+      @media (max-width:23rem) { .editorial-header .editorial-brand { gap:.15rem; } }
       .editorial-header nav kbd { display:none; }
       .editorial-header nav a[href*="decision-tree"] span:first-child { display:none; }
       .editorial-shell :global(#search-modal-backdrop + div) {
@@ -180,7 +189,7 @@ const validArticleUrls = allArticles
     </style>
 
     {/* 主内容区域：移动端保留吸底导航避让高度 */}
-    <main class:list={['mx-auto w-full flex-1 px-4 pb-24 sm:pb-12', wide ? 'max-w-6xl' : 'max-w-3xl pt-4 sm:pt-8']}>
+    <main class:list={['mx-auto w-full flex-1 px-4 pb-24 sm:pb-12', wide ? 'max-w-6xl' : edition ? ['edition-inner pt-4 sm:pt-8', edition === 'reference' ? 'max-w-4xl' : 'max-w-6xl'] : 'max-w-3xl pt-4 sm:pt-8']}>
       <slot />
     </main>
 

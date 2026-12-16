@@ -49,12 +49,12 @@ const formattedDate = data.pubDate.toLocaleDateString('zh-CN', {
 const charCount = (entry.body ?? '').replace(/\s+/g, '').length;
 const readMinutes = Math.max(1, Math.ceil(charCount / 300));
 
-const tierMap: Record<'A' | 'B' | 'C', { label: string; cls: string }> = {
-  A: { label: 'Tier A 国际金标准', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  B: { label: 'Tier B 临床专科共识', cls: 'bg-blue-50 text-blue-800 border-blue-200' },
-  C: { label: 'Tier C 专业机构科普', cls: 'bg-purple-50 text-purple-800 border-purple-200' },
+const tierMap: Record<'A' | 'B' | 'C', string> = {
+  A: 'Tier A 国际金标准',
+  B: 'Tier B 临床专科共识',
+  C: 'Tier C 专业机构科普',
 };
-const tierInfo = tierMap[(data.evidence_tier as 'A' | 'B' | 'C') ?? 'B'];
+const tierLabel = tierMap[(data.evidence_tier as 'A' | 'B' | 'C') ?? 'B'];
 const verifiedDateStr = data.last_verified_at
   ? data.last_verified_at.toISOString().split('T')[0]
   : formattedDate;
@@ -67,6 +67,7 @@ const relatedGlossary = allGlossary.filter(
 ---
 
 <Base
+  edition="reading"
   title={`${data.title} | know-her`}
   description={data.summary}
   type="article"
@@ -92,44 +93,44 @@ const relatedGlossary = allGlossary.filter(
 
   <ReadingProgress />
 
-  <nav class="mb-6 flex items-center gap-2 text-xs text-gray-400">
-    <a href={base} class="hover:text-rose-600 transition-colors">首页</a>
+  <nav class="edition-crumbs" aria-label="当前位置">
+    <a href={base}>首页</a>
     <span>/</span>
     <a href={`${base}categories/${data.category}/`} class="hover:text-rose-600 transition-colors font-medium text-gray-600">
       {categoryInfo.label}
     </a>
     <span>/</span>
-    <span class="text-gray-400 truncate max-w-[200px] sm:max-w-xs">{data.title}</span>
+    <span class="min-w-0 truncate">{data.title}</span>
   </nav>
 
-  <header class="mb-8">
-    <div class="flex flex-wrap items-center gap-2 mb-3">
+  <header class="reading-header">
+    <div class="reading-line edition-kicker">
       <a
         href={`${base}categories/${data.category}/`}
-        class:list={['rounded-full border px-2.5 py-0.5 text-xs font-medium hover:opacity-80 transition-opacity', categoryInfo.cls]}
+        class="edition-link"
       >
         {categoryInfo.label}
       </a>
       <a
         href={`${base}how-we-source/`}
-        class:list={['rounded-full border px-2.5 py-0.5 text-xs font-medium hover:underline', tierInfo.cls]}
+        class="edition-link"
         title="点击查看 know-her 循证分级标准与信源准则"
       >
-        {tierInfo.label}
+        {tierLabel}
       </a>
-      <span class="rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-xs text-stone-600">
+      <span>
         {data.is_full_text ? '全文收录' : '精选导读'}
       </span>
-      <span class="rounded-full border border-rose-100 bg-rose-50/60 px-2.5 py-0.5 text-xs text-rose-700">
+      <span>
         阅读约 {readMinutes} 分钟
       </span>
     </div>
 
-    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 leading-snug">
+    <h1 class="reading-title">
       {data.title}
     </h1>
 
-    <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-gray-500">
+    <div class="reading-meta">
       <time datetime={data.pubDate.toISOString()}>{formattedDate}</time>
       <span>·</span>
       <span>来源：{data.source_name}</span>
@@ -179,10 +180,9 @@ const relatedGlossary = allGlossary.filter(
     )}
 
     {/* 推荐理由 / 核心看点 Callout + 复制按钮 */}
-    <div class="mt-6 rounded-xl border border-rose-100 bg-rose-50/50 p-4 text-sm text-gray-700 leading-relaxed">
+    <div class="reading-summary">
       <div class="flex items-center justify-between gap-2 mb-2">
-        <div class="flex items-center gap-1.5 font-semibold text-rose-800">
-          <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
+        <div class="edition-kicker">
           <span>核心导读与看点</span>
         </div>
         <button
@@ -202,7 +202,7 @@ const relatedGlossary = allGlossary.filter(
 
     {/* 非全文收录时的直达原文引导 */}
     {!data.is_full_text && (
-      <div class="mt-4 flex items-center justify-between rounded-xl border border-gray-200 bg-white p-3.5 shadow-xs">
+      <div class="reading-source">
         <div class="text-xs text-gray-500">
           本文为精选策展导读，完整内容请访问原出处：
         </div>
@@ -210,7 +210,7 @@ const relatedGlossary = allGlossary.filter(
           href={data.source_url}
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-600 transition-colors"
+          class="edition-link reading-original"
         >
           直达原文阅读 ↗
         </a>
@@ -218,15 +218,16 @@ const relatedGlossary = allGlossary.filter(
     )}
   </header>
 
-  <TableOfContents headings={headings} />
-
-  <article class="article-body">
-    <Content />
-  </article>
+  <div class="reading-grid">
+    <TableOfContents headings={headings} />
+    <article class="article-body">
+      <Content />
+    </article>
+  </div>
 
   {/* 关联的医学专业术语速查 */}
   {relatedGlossary.length > 0 && (
-    <section class="mt-8 rounded-2xl border border-[#15140F]/12 bg-[#FAF8F5] p-5 space-y-3.5 shadow-2xs">
+    <section class="reading-tail edition-rule pt-4 space-y-3.5">
       <div class="flex items-center justify-between">
         <h3 class="text-xs sm:text-sm font-bold text-[#15140F] flex items-center gap-1.5">
           <span>本文涉及的医学专有名词速查</span>
@@ -239,7 +240,7 @@ const relatedGlossary = allGlossary.filter(
         {relatedGlossary.map((item) => (
           <a
             href={`${base}glossary/#term-${item.id}`}
-            class="flex flex-col p-3 rounded-xl bg-white border border-[#15140F]/10 hover:border-rose-400 hover:shadow-xs transition-all text-left group shadow-2xs"
+            class="group flex flex-col edition-rule py-3 text-left edition-link"
           >
             <div class="flex items-center justify-between gap-1 mb-1">
               <span class="font-bold text-xs text-[#15140F] group-hover:text-rose-700 transition-colors">
@@ -261,7 +262,7 @@ const relatedGlossary = allGlossary.filter(
   )}
 
   {/* 文章尾部：标签与直达链接 */}
-  <footer class="mt-12 border-t border-[#15140F]/10 pt-6">
+  <footer class="reading-tail edition-rule pt-6">
     {data.tags.length > 0 && (
       <div class="flex flex-wrap items-center gap-1.5 mb-6">
         <span class="text-xs text-[#8B8676] mr-1">标签：</span>
@@ -273,7 +274,7 @@ const relatedGlossary = allGlossary.filter(
       </div>
     )}
 
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-[#15140F]/15 bg-white p-4 shadow-2xs">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 edition-rule py-4">
       <div class="text-xs text-[#5A5448] space-y-1">
         <p><strong>出处机构</strong>：{data.source_name}</p>
         <p class="break-all"><strong>原文链接</strong>：<a href={data.source_url} target="_blank" rel="noopener noreferrer" class="text-rose-600 hover:underline">{data.source_url}</a></p>
@@ -326,11 +327,29 @@ const relatedGlossary = allGlossary.filter(
 </Base>
 
 <style>
+  .reading-header { max-width:58rem; margin-bottom:2rem; }
+  .reading-line { display:flex; flex-wrap:wrap; gap:.3rem .7rem; align-items:baseline; }
+  .reading-line > * + * { border-inline-start:1px solid var(--edition-rule); padding-inline-start:.7rem; }
+  .reading-title { font-size:clamp(1.95rem,1.2rem + 3.2vw,4.2rem); font-weight:875; line-height:1.13; letter-spacing:-.045em; margin:.6rem 0; overflow-wrap:anywhere; }
+  .reading-meta { display:flex; flex-wrap:wrap; gap:.25rem .65rem; color:var(--edition-muted); font-size:.8rem; }
+  .reading-summary { margin-top:1.5rem; padding-left:1rem; border-inline-start:3px solid var(--edition-blue); max-width:48rem; font-size:1.06rem; line-height:1.65; }
+  .reading-source { display:flex; flex-wrap:wrap; gap:.25rem 1rem; align-items:center; margin-top:.85rem; }
+  .reading-original { display:inline-flex; align-items:center; min-height:44px; font-size:.87rem; font-weight:800; color:var(--edition-blue); }
+  .reading-grid { display:grid; grid-template-columns:minmax(0,1fr); }
+  .article-body { min-width:0; max-width:46rem; }
+  .article-body :global(a) { color:var(--edition-blue); text-decoration:underline; text-underline-offset:.16em; overflow-wrap:anywhere; }
+  .reading-tail { max-width:46rem; margin-top:2rem; }
+  @media (min-width:64rem) {
+    .reading-grid:has(> :global(#table-of-contents)) { grid-template-columns:minmax(0,46rem) minmax(12rem,1fr); gap:clamp(2rem,4vw,4rem); }
+    .article-body { grid-column:1; grid-row:1; }
+    .reading-grid > :global(#table-of-contents) { grid-column:2; grid-row:1; align-self:start; position:sticky; top:5rem; }
+  }
+
   .article-body :global(h2) {
     margin-top: 2.25rem;
     margin-bottom: 0.85rem;
-    font-size: 1.25rem;
-    font-weight: 700;
+    font-size: clamp(1.2rem, 1.5vw, 1.5rem);
+    font-weight: 850;
     color: #15140F;
     border-bottom: 1.5px solid rgba(21, 20, 15, 0.1);
     padding-bottom: 0.5rem;
@@ -346,7 +365,7 @@ const relatedGlossary = allGlossary.filter(
     margin-top: 0.9rem;
     line-height: 1.85;
     color: #2A2620;
-    font-size: 0.95rem;
+    font-size: clamp(1rem,.95rem + .24vw,1.1rem);
   }
   .article-body :global(ul),
   .article-body :global(ol) {
@@ -363,7 +382,7 @@ const relatedGlossary = allGlossary.filter(
     margin-top: 0.35rem;
     line-height: 1.75;
     color: #2A2620;
-    font-size: 0.95rem;
+    font-size: clamp(1rem,.95rem + .24vw,1.1rem);
   }
   .article-body :global(strong) {
     font-weight: 700;
@@ -379,7 +398,9 @@ const relatedGlossary = allGlossary.filter(
     font-size: 0.92rem;
   }
   .article-body :global(table) {
-    width: 100%;
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
     margin-top: 1.25rem;
     margin-bottom: 1.5rem;
     border-collapse: collapse;

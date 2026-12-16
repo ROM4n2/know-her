@@ -3,6 +3,7 @@
  * /tools/ — 实用循证计算器与生理健康工具箱
  * 纯客户端离线计算，零个人数据上传与存储
  */
+import EditionHeading from '../../components/EditionHeading.astro';
 import Base from '../../layouts/Base.astro';
 import EmergencyCountdown from '../../components/tools/EmergencyCountdown.astro';
 import CocRemedyCalculator from '../../components/tools/CocRemedyCalculator.astro';
@@ -20,114 +21,39 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 ---
 
 <Base
+  edition="index"
   title="循证健康计算器与避孕工具箱 | know-her"
   description="免费、免注册、零隐私泄露的女性健康离线交互工具箱：涵盖紧急避孕 72h 倒计时、短效避孕药漏服补救、月经四大指标自测、双重控制油门刹车自评、现代避孕全景对比矩阵与门诊就医备忘录小抄。"
 >
   {/* 面包屑导航 */}
-  <nav class="mb-6 flex items-center gap-2 text-xs text-[#8B8676]">
-    <a href={base} class="hover:text-rose-600 transition-colors">首页</a>
+  <nav class="edition-crumbs" aria-label="当前位置">
+    <a href={base}>首页</a>
     <span>/</span>
     <span class="text-[#5A5448] font-medium">实用工具箱</span>
   </nav>
 
   {/* 页面 Header */}
-  <header class="mb-8 space-y-4">
-    <div class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-200/80 px-3 py-1 text-xs font-semibold text-rose-700 shadow-2xs">
-      <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
-      <span>离线交互 · 循证行动工具箱</span>
-    </div>
-    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#15140F] tracking-tight leading-snug">
-      把医学共识做成清晰、免恐慌的实用工具
-    </h1>
-    <p class="text-xs sm:text-sm text-[#5A5448] leading-relaxed max-w-2xl">
-      避孕事故、漏服药片或月经异常时，恐慌往往来自于对时间窗口与具体处置步骤的不确定。本工具箱将 WHO、FIGO 与临床处方规范转化为可交互的推演工具，所有计算全程在你的浏览器本地离线运行，绝不记录任何个人数据。
-    </p>
+  <EditionHeading kicker="工具 / TOOLKIT" title="健康工具箱" number="09">
+    避孕事故、漏服药片或月经异常时，恐慌往往来自于对时间窗口与具体处置步骤的不确定。本工具箱将 WHO、FIGO 与临床处方规范转化为可交互的推演工具，所有计算全程在你的浏览器本地离线运行，绝不记录任何个人数据。
+  </EditionHeading>
 
-    {/* 工具锚点快捷跳转 */}
-    <nav aria-label="工具快速定位" class="rounded-2xl border border-[#15140F]/10 bg-white/70 backdrop-blur-xs p-3.5 sm:p-4 shadow-2xs space-y-2.5">
-      <div class="flex items-center justify-between text-xs text-[#8B8676]">
-        <span class="font-medium text-[#15140F] flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/>
-          </svg>
-          <span>快速定位 9 大实用工具：</span>
-        </span>
-        <span class="text-[11px] text-[#8B8676] hidden sm:inline">纯前端计算 · 零隐私上传</span>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <a
-          href="#sec-ec-countdown"
-          class="inline-flex items-center gap-1.5 rounded-full border border-[#15140F]/15 bg-white px-3 py-1 text-[#2A2620] hover:border-rose-400 hover:text-rose-600 hover:bg-rose-50/50 active:translate-x-0.5 active:translate-y-0.5 transition-all shadow-2xs"
-        >
-          <span class="font-mono text-[10px] text-rose-600 font-bold">[01]</span>
-          <span>紧急避孕 72h/120h 倒计时</span>
-        </a>
-        <a
-          href="#sec-coc-remedy"
-          class="inline-flex items-center gap-1.5 rounded-full border border-[#15140F]/15 bg-white px-3 py-1 text-[#2A2620] hover:border-rose-400 hover:text-rose-600 hover:bg-rose-50/50 active:translate-x-0.5 active:translate-y-0.5 transition-all shadow-2xs"
-        >
-          <span class="font-mono text-[10px] text-rose-600 font-bold">[02]</span>
-          <span>短效药漏服分周补救</span>
-        </a>
-        <a
-          href="#sec-cycle-assess"
-          class="inline-flex items-center gap-1.5 rounded-full border border-[#15140F]/15 bg-white px-3 py-1 text-[#2A2620] hover:border-rose-400 hover:text-rose-600 hover:bg-rose-50/50 active:translate-x-0.5 active:translate-y-0.5 transition-all shadow-2xs"
-        >
-          <span class="font-mono text-[10px] text-emerald-600 font-bold">[03]</span>
-          <span>月经四大指标与经量自测</span>
-        </a>
-        <a
-          href="#sec-arousal-brakes"
-          class="inline-flex items-center gap-1.5 rounded-full border border-[#15140F]/15 bg-white px-3 py-1 text-[#2A2620] hover:border-rose-400 hover:text-rose-600 hover:bg-rose-50/50 active:translate-x-0.5 active:translate-y-0.5 transition-all shadow-2xs"
-        >
-          <span class="font-mono text-[10px] text-emerald-600 font-bold">[04]</span>
-          <span>性唤起油门与刹车盘点</span>
-        </a>
-        <a
-          href="#sec-position-intimacy"
-          class="inline-flex items-center gap-1.5 rounded-full border border-[#15140F]/15 bg-white px-3 py-1 text-[#2A2620] hover:border-emerald-500 hover:text-emerald-700 hover:bg-emerald-50/50 active:translate-x-0.5 active:translate-y-0.5 transition-all shadow-2xs"
-        >
-          <span class="font-mono text-[10px] text-emerald-600 font-bold">[05]</span>
-          <span>体位力学与伴侣探索清单</span>
-        </a>
-        <a
-          href="#sec-contraception-matrix"
-          class="inline-flex items-center gap-1.5 rounded-full border border-[#15140F]/15 bg-white px-3 py-1 text-[#2A2620] hover:border-rose-400 hover:text-rose-600 hover:bg-rose-50/50 active:translate-x-0.5 active:translate-y-0.5 transition-all shadow-2xs"
-        >
-          <span class="font-mono text-[10px] text-amber-700 font-bold">[06]</span>
-          <span>避孕知情选择与对比矩阵</span>
-        </a>
-        <a
-          href="#sec-clinic-memo"
-          class="inline-flex items-center gap-1.5 rounded-full border border-[#15140F]/15 bg-white px-3 py-1 text-[#2A2620] hover:border-rose-400 hover:text-rose-600 hover:bg-rose-50/50 active:translate-x-0.5 active:translate-y-0.5 transition-all shadow-2xs"
-        >
-          <span class="font-mono text-[10px] text-amber-700 font-bold">[07]</span>
-          <span>门诊就诊沟通备忘录小抄</span>
-        </a>
-        <a
-          href="#sec-report-decoder"
-          class="inline-flex items-center gap-1.5 rounded-full border border-[#15140F]/15 bg-white px-3 py-1 text-[#2A2620] hover:border-rose-400 hover:text-rose-600 hover:bg-rose-50/50 active:translate-x-0.5 active:translate-y-0.5 transition-all shadow-2xs"
-          aria-label="[08] 妇科检查报告通俗解码台"
-          title="[08] 妇科检查报告通俗解码台"
-        >
-          <span class="font-mono text-[10px] text-rose-600 font-bold">[08]</span>
-          <span>妇科检查报告通俗解码台</span>
-        </a>
-        <a
-          href="#sec-blind-match"
-          class="inline-flex items-center gap-1.5 rounded-full border border-[#15140F]/15 bg-white px-3 py-1 text-[#2A2620] hover:border-stone-400 hover:text-rose-600 hover:bg-rose-50/50 active:translate-x-0.5 active:translate-y-0.5 transition-all shadow-2xs"
-          aria-label="[09] 伴侣双盲知情核对器"
-          title="[09] 伴侣双盲知情核对器"
-        >
-          <span class="font-mono text-[10px] text-rose-600 font-bold">[09]</span>
-          <span>伴侣双盲知情核对器</span>
-        </a>
-      </div>
-    </nav>
-  </header>
+  <nav aria-label="工具快速定位" class="tool-index">
+    <p class="edition-kicker">工具目录 / 在浏览器内运行</p>
+    <ol>
+      <li><a href="#sec-ec-countdown"><span class="tool-number" aria-hidden="true">01</span><span>紧急避孕 72h/120h 倒计时</span><span aria-hidden="true">↓</span></a></li>
+      <li><a href="#sec-coc-remedy"><span class="tool-number" aria-hidden="true">02</span><span>短效药漏服分周补救</span><span aria-hidden="true">↓</span></a></li>
+      <li><a href="#sec-cycle-assess"><span class="tool-number" aria-hidden="true">03</span><span>月经四大指标与经量自测</span><span aria-hidden="true">↓</span></a></li>
+      <li><a href="#sec-arousal-brakes"><span class="tool-number" aria-hidden="true">04</span><span>性唤起油门与刹车盘点</span><span aria-hidden="true">↓</span></a></li>
+      <li><a href="#sec-position-intimacy"><span class="tool-number" aria-hidden="true">05</span><span>体位力学与伴侣探索清单</span><span aria-hidden="true">↓</span></a></li>
+      <li><a href="#sec-contraception-matrix"><span class="tool-number" aria-hidden="true">06</span><span>避孕知情选择与对比矩阵</span><span aria-hidden="true">↓</span></a></li>
+      <li><a href="#sec-clinic-memo"><span class="tool-number" aria-hidden="true">07</span><span>门诊就诊沟通备忘录小抄</span><span aria-hidden="true">↓</span></a></li>
+      <li><a href="#sec-report-decoder" aria-label="[08] 妇科检查报告通俗解码台"><span class="tool-number" aria-hidden="true">08</span><span>妇科检查报告通俗解码台</span><span aria-hidden="true">↓</span></a></li>
+      <li><a href="#sec-blind-match" aria-label="[09] 伴侣双盲知情核对器"><span class="tool-number" aria-hidden="true">09</span><span>伴侣双盲知情核对器</span><span aria-hidden="true">↓</span></a></li>
+    </ol>
+  </nav>
 
   {/* 3 大临床与生活场景分区 */}
-  <main class="space-y-14">
+  <div class="tool-sections space-y-14">
     {/* 场景一：突发意外与黄金救援窗口 */}
     <section id="scenario-emergency" class="space-y-6">
       <div class="border-b border-[#15140F]/15 pb-3 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
@@ -232,7 +158,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
         </section>
       </div>
     </section>
-  </main>
+  </div>
 
   {/* 跨工具状态接驳：解析 URL 参数，自动平滑滚动聚焦并预填控件 */}
   <script is:inline>
@@ -356,3 +282,17 @@ const base = import.meta.env.BASE_URL.endsWith('/')
     </ul>
   </section>
 </Base>
+
+<style>
+  .tool-index { margin-bottom:clamp(2rem,5vw,4rem); }
+  .tool-index ol { display:grid; column-gap:2rem; list-style:none; padding:0; margin:.8rem 0 0; }
+  .tool-index a { display:grid; grid-template-columns:1.8rem minmax(0,1fr) auto; align-items:center; gap:.5rem; min-height:48px; border-top:1px solid var(--edition-rule); font-weight:700; font-size:.91rem; }
+  .tool-index a:hover { color:var(--edition-blue); }
+  .tool-number { color:var(--edition-blue); font:.76rem ui-monospace,monospace; }
+  .tool-sections :global(section[id^="sec-"] > div:first-child) {
+    min-width:0; background:transparent; border:0; border-top:1px solid var(--edition-rule); box-shadow:none; border-radius:0; padding-inline:0;
+  }
+  .tool-sections :global(section[id^="sec-"]) { scroll-margin-top:5.25rem; }
+  @media (min-width:42rem) { .tool-index ol { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (min-width:60rem) { .tool-index ol { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+</style>
