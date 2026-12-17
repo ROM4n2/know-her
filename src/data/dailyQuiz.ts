@@ -999,12 +999,14 @@ export const DAILY_QUIZZES: Record<string, QuizItem> = {
   },
   'body-vaginal-birth': {
     articleId: 'body-vaginal-birth',
-    // TODO(human): 人工补题锚点 —— 请通读原文后补全题干 / 选项 / 正确项 / 解析。
-    //   机器不得自证：禁止保留占位文字直接合并（G1 门禁强制文章↔速测题 1:1）。
-    question: '【待人工补题】请通读原文后填写速测题干',
-    options: ['【待人工补题】选项 A', '【待人工补题】选项 B'],
-    correctIndex: 0,
-    explanation: '【待人工补题】请填写简明权威原理解释',
+    question: '宝宝已经出生，医护为什么还要检查胎盘并观察子宫收缩？',
+    options: [
+      '主要是为了确认新生儿能不能马上母婴同室',
+      '为了检查胎盘是否完整，并观察与产后出血有关的子宫收缩',
+      '因为只有出现明显不适时，胎盘才会从子宫内娩出',
+    ],
+    correctIndex: 1,
+    explanation: '宝宝出生后还有胎盘娩出。医护检查胎盘是否完整，也会留意子宫收缩，因为充分收缩有助于减少产后出血。',
   },
 };
 
