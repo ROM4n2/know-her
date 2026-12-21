@@ -38,7 +38,7 @@ know-her — Astro 静态女性健康科普站，部署于 GitHub Pages 子路�
 
 ## 内容策展门禁
 
-- **文章 ↔ 速测题 1:1**（G1）：每篇新 `.mdx` 必须在 `src/data/dailyQuiz.ts` 有同名 articleId 条目，题干/选项/正确项/解析写全；缺题或占位文本（`待人工补题` 等）均判红。
+- **文章 ↔ 速测题 1:1**（G1）：每篇新 `.mdx` 必须在 `src/data/quizzes/` 下有同名 articleId 条目（按分类前缀落到 `body.ts` / `contraception.ts` / `pleasure.ts` / `intimacy.ts`；`src/data/dailyQuiz.ts` 仅为聚合入口），题干/选项/正确项/解析写全；缺题或占位文本（`待人工补题` 等）均判红。
 - **占位全库扫描**：`curate:check` 与 CI 扫描所有文章的 `待人工提炼` / `待人工补题` / `待维护者人工提炼` / `TODO(human)`，任一处遗留即阻断发布。
 - **轮换周期**（G3）：`lcm(文章池, 词典池) >= 90` 且两池互不整除。扩文章先算 lcm，不达标须在同次改动里扩词典（如文章 42 + 词典 33 ⇒ 462）。
 - **frontmatter 人工字段**：`evidence_tier` / `reviewed_by` / `last_verified_at` 由人工核验后填写，机器不得代填（禁止机器自证）。
@@ -47,6 +47,6 @@ know-her — Astro 静态女性健康科普站，部署于 GitHub Pages 子路�
 ## Git / PR 工作流
 
 - **禁止任何 merge commit**。同步 master 到特性分支用 rebase（`git fetch origin && git rebase origin/master`），PR 合入 master 用 `--squash`，保持线性历史。
-- **候选 PR 的 `dailyQuiz.ts` 冲突**：harvester 在 `DAILY_QUIZZES` 尾部追加带 `TODO(human)` 的占位条目，rebase 到含新题条的 master 时必然冲突。化解方式：按 articleId **保留双方题条**（master 已完成条目 + 本条真实条目），清除占位文字；随后人工内容提交会替换占位。
-- **长行对象字面量编辑纪律**：`patch` 对 `dailyQuiz.ts` 的长单行字符串易整体多缩进 2 空格；发现缩进漂移不要连续 patch，用 `awk`/`sed` 或 python 按行号区间整段重写（读 `rb`、`splitlines(keepends)` 保留 CRLF），改后跑 `pnpm check` 与 `test_daily_loop`。
+- **候选 PR 的题条模块冲突**：harvester 在 `src/data/quizzes/` 对应分类模块的对象尾部追加带 `TODO(human)` 的占位条目，rebase 到含新题条的 master 时必然冲突。化解方式：按 articleId **保留双方题条**（master 已完成条目 + 本条真实条目），清除占位文字；随后人工内容提交会替换占位。
+- **长行对象字面量编辑纪律**：`patch` 对 `src/data/quizzes/*.ts` 的长单行字符串易整体多缩进 2 空格；发现缩进漂移不要连续 patch，用 `awk`/`sed` 或 python 按行号区间整段重写（读 `rb`、`splitlines(keepends)` 保留 CRLF），改后跑 `pnpm check` 与 `test_daily_loop`。
 - **commit/push 通畅**：本地 pre-commit 只跑秒级检查（leak + hygiene + .dfs isolation），全量验证与长门禁交给 CI，不在提交前串行跑长验证。

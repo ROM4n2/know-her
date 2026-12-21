@@ -453,9 +453,10 @@ is_full_text: false
      严禁搬入正文）；
   4. 补写 frontmatter 的 summary；证据等级 / 复审人 / 最后核验日期三类字段一律由人工核验后填写，
      机器不得代填（禁止机器自证）；
-  5. 补全速测题占位：在 src/data/dailyQuiz.ts 中找到与本文件同名的条目（articleId 与本站文件名一致），
-     把题干 / 选项 / 正确项 / 解析四项写完整——G1 门禁强制文章↔速测题 1:1，占位未补全即判定
-     「文章缺少速测题」而必红，占位文字绝不可直接合并。
+  5. 补全速测题占位：在 src/data/quizzes/ 下按分类前缀找到对应模块（body.ts / contraception.ts /
+     pleasure.ts / intimacy.ts）中与本文件同名的条目（articleId 与本站文件名一致，dailyQuiz.ts
+     仅为聚合入口、不含题条实体），把题干 / 选项 / 正确项 / 解析四项写完整——G1 门禁强制
+     文章↔速测题 1:1，占位未补全即判定「文章缺少速测题」而必红，占位文字绝不可直接合并。
 本文件由 scripts/curate_harvester.py 自动生成，仅完成了外链探活与 Schema 结构校验。
 */}}
 
@@ -1406,7 +1407,7 @@ def run_draft_url(url: str) -> int:
     if url in ledger_seen_urls(load_ledger()) or url in get_existing_article_urls():
         exists_at = _existing_article_path_for_url(url) or f"（台账已登记，见 {LEDGER_FILE}）"
         print(f"\n⏭️ 该 URL 已存在，未重复生成：{exists_at}")
-        print("   若确需重新生成：先删除上述 .mdx（并同步移除 dailyQuiz.ts 中同名条目），"
+        print("   若确需重新生成：先删除上述 .mdx（并同步移除 src/data/quizzes/ 对应模块中的同名条目），"
               "或从台账移除该 URL 后重试。")
         return 0
 
@@ -1452,7 +1453,7 @@ def run_draft_url(url: str) -> int:
         "✅ 草稿骨架已生成。请完成以下**人工动作**后再提 PR（机器不得自证）：\n"
         f"  1) 通读原文，把 src/content/articles/{slug}.mdx 的三条占位要点改写为 {DRAFT_KEYPOINT_RANGE}提炼干货，"
         "并删除占位文字与注释块；\n"
-        f"  2) 补完速测题占位：编辑 src/data/dailyQuiz.ts 中 '{slug}' 条目，"
+        f"  2) 补完速测题占位：编辑 src/data/quizzes/ 下对应分类模块中 '{slug}' 条目，"
         "清空占位文字并填写题干 / 选项 / 正解 / 解析；\n"
         "  3) 运行 pnpm check && pnpm test 确认门禁全绿；\n"
         "  4) 自行提 PR（本工具不自动提交、不自动打勾）。\n"
@@ -1854,8 +1855,9 @@ def create_draft_pr(candidate: dict) -> "DraftPrResult":
         timeout=GIT_LOCAL_TIMEOUT,
     ).stdout.strip()
 
-    # [P0-3] 速测题占位注入会**改动** src/data/dailyQuiz.ts：未成功提交时（校验/暂存/提交任一失败）
-    # 该改动会被 `git checkout` 带回主工作区并污染后续候选 ⇒ 备份后按需逐字节还原。
+    # [P0-3] 速测题占位注入会**改动** src/data/quizzes/ 对应分类模块：未成功提交时
+    # （校验/暂存/提交任一失败）该改动会被 `git checkout` 带回主工作区并污染后续候选
+    # ⇒ 备份后按需逐字节还原。
     quiz_backup = None
     committed = False
 
@@ -2005,11 +2007,11 @@ def create_draft_pr(candidate: dict) -> "DraftPrResult":
 ### ✍️ 维护者人工审阅 Checklist（严禁机器自打勾，合并前必须由人核实）
 - [ ] **原文核实**：点击上述出处链接，确认内容与本篇主题完全匹配；
 - [ ] **人工撰写导读**：已在 Files changed 中填入 {DRAFT_KEYPOINT_RANGE}人工提炼的核心要点，清除了占位提示；
-- [ ] **补全速测题占位**：`src/data/dailyQuiz.ts` 中本条（articleId `{slug}`）的占位条目已写全
+- [ ] **补全速测题占位**：`src/data/quizzes/` 下对应分类模块中本条（articleId `{slug}`）的占位条目已写全
       **题干 / 选项 / 正确项 / 解析**四项——G1 门禁强制文章↔速测题 **1:1**，占位未补全即判定
       「文章缺少速测题」而必红，占位文字绝不可直接合并；
 - [ ] **版权合规核验**：遵循 ADR-0002 双轨制（精炼导读 + 原文直达链接，无侵权搬运）；
-- [ ] **冲突化解**：若本 PR 显示与主分支冲突，`src/data/dailyQuiz.ts` 的冲突只需**保留双方条目**
+- [ ] **冲突化解**：若本 PR 显示与主分支冲突，`src/data/quizzes/` 对应模块的冲突只需**保留双方条目**
       （各条目按 articleId 独立），勿删他人条目；
 - [ ] **CI 门禁全绿**：Astro 编译与外链真实探测均 PASS。
 

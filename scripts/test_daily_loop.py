@@ -637,27 +637,27 @@ def validate_quiz_coverage(
         for key in sorted(keys):
             errors.append(
                 f"❌ 速测题 '{key}' 是孤儿题（无对应文章）→ 请在 src/content/articles/ "
-                f"新建 '{key}.mdx' 或从 src/data/dailyQuiz.ts 删除该 key"
+                f"新建 '{key}.mdx' 或从 src/data/quizzes/ 对应分类模块删除该 key"
             )
         return errors[before:]
     # 守卫子句：有文章却无题 -> 全部按缺题处理，一次性点名所有 slug。
     if not keys:
         for slug in sorted(slugs):
             errors.append(
-                f"❌ 文章 '{slug}' 缺少速测题 → 请在 src/data/dailyQuiz.ts 的 "
-                f"DAILY_QUIZZES 增加 key '{slug}'"
+                f"❌ 文章 '{slug}' 缺少速测题 → 请在 src/data/quizzes/ 对应分类模块"
+                f"（dailyQuiz.ts 为聚合入口）增加 key '{slug}'"
             )
         return errors[before:]
 
     for slug in sorted(slugs - keys):
         errors.append(
-            f"❌ 文章 '{slug}' 缺少速测题 → 请在 src/data/dailyQuiz.ts 的 "
-            f"DAILY_QUIZZES 增加 key '{slug}'"
+            f"❌ 文章 '{slug}' 缺少速测题 → 请在 src/data/quizzes/ 对应分类模块"
+            f"（dailyQuiz.ts 为聚合入口）增加 key '{slug}'"
         )
     for key in sorted(keys - slugs):
         errors.append(
             f"❌ 速测题 '{key}' 是孤儿题（无对应文章）→ 请在 src/content/articles/ "
-            f"新建 '{key}.mdx' 或从 src/data/dailyQuiz.ts 删除该 key"
+            f"新建 '{key}.mdx' 或从 src/data/quizzes/ 对应分类模块删除该 key"
         )
 
     print(
