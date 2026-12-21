@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 curate_harvester.py — know-her 权威科普候选源自动抓取与草稿合成引擎 (Pipeline B)
+git:allow-bloat — 历史单一策展引擎，职责内聚（抓取/草稿/PR 全流程），拆分收益低于维护成本。
 用于自动化监控 WHO、默沙东大众版等官方权威信源，提取两性健康与生理机制优质文章，
 经过 200 OK 探针过滤与去重后合成合规导读草稿，支持发起 Draft PR 进行人工审阅上线。
 """
@@ -1209,8 +1210,34 @@ def _find_object_close(text: str, open_index: int) -> int:
     return -1
 
 
+def resolve_quiz_file(quiz_path, slug: str) -> Path:
+    """速测题占位的目标文件：拆分结构按 slug 前缀选模块，否则回退单文件。
+
+    拆分后题条实体落在 ``src/data/quizzes/*.ts``，``dailyQuiz.ts`` 仅剩聚合展开。
+    注入占位必须写进真正的题条模块，否则 G1 判「文章缺少速测题」。夹具/旧结构
+    （``quiz_path`` 同级无 ``quizzes/`` 目录）回退到 ``quiz_path`` 本身，保持既有行为。
+    """
+    quiz_path = Path(quiz_path)
+    quiz_dir = quiz_path.parent / "quizzes"
+    if quiz_dir.is_dir():
+        modules = sorted(quiz_dir.glob("*.ts"))
+        if modules:
+            if slug.startswith("contraception-"):
+                name = "contraception"
+            elif slug.startswith("pleasure-") or slug.startswith("female-"):
+                name = "pleasure"
+            elif slug.startswith("intimacy-"):
+                name = "intimacy"
+            else:
+                name = "body"
+            target = quiz_dir / f"{name}.ts"
+            if target.is_file():
+                return target
+    return quiz_path
+
+
 def _quiz_has_slug(source: str, slug: str) -> bool:
-    """判定 ``DAILY_QUIZZES`` 中是否已存在该 slug 顶层键（``'<slug>': {``）。"""
+    """判定题条对象中是否已存在该 slug 顶层键（``'<slug>': {``）。"""
     pattern = r"^\s*'" + re.escape(slug) + r"'\s*:\s*\{"
     return re.search(pattern, source, flags=re.MULTILINE) is not None
 
@@ -1249,6 +1276,10 @@ def ensure_quiz_placeholder(quiz_path: Path, slug: str) -> tuple:
         return False, "already_present"
 
     marker = text.find("DAILY_QUIZZES")
+    if marker == -1:
+        # 拆分模块：题条实体在 `xxxQuizzes: Record<string, QuizItem> = {` 中。
+        # 夹具单文件（含 DAILY_QUIZZES）仍走上一分支，行为不变。
+        marker = text.find("Record<string, QuizItem> = {")
     if marker == -1:
         return False, "failed:missing_daily_quizzes"
 
@@ -1395,13 +1426,14 @@ def run_draft_url(url: str) -> int:
 
     # 2) 注入速测题占位（幂等）。[P1-2] 三种结果必须可区分：只有 already_present 才打 ⏭️；
     #    failed:* 必须打 ❌ 并**返回非零退出码**（禁止命令打 ✅ 却 exit 0）。
-    quiz_ok, quiz_reason = ensure_quiz_placeholder(Path(QUIZ_FILE), slug)
+    quiz_target = resolve_quiz_file(QUIZ_FILE, slug)
+    quiz_ok, quiz_reason = ensure_quiz_placeholder(quiz_target, slug)
     if quiz_reason == "injected":
-        print(f"  ✓ 已注入速测题占位（articleId='{slug}'）到：{QUIZ_FILE}")
+        print(f"  ✓ 已注入速测题占位（articleId='{slug}'）到：{quiz_target}")
     elif quiz_reason == "already_present":
-        print(f"  ⏭️ 速测题占位已存在（幂等，未改动）：{QUIZ_FILE}")
+        print(f"  ⏭️ 速测题占位已存在（幂等，未改动）：{quiz_target}")
     else:
-        print(f"  ❌ 速测题占位注入失败（{quiz_reason}）：{QUIZ_FILE}")
+        print(f"  ❌ 速测题占位注入失败（{quiz_reason}）：{quiz_target}")
         print("     未登记台账：草稿缺少速测题会被 [G1] 门禁判红。请先修复该文件后重新执行本命令。")
         return 1
 
@@ -1894,29 +1926,33 @@ def create_draft_pr(candidate: dict) -> "DraftPrResult":
         # [P0-3 修复] 每日 PR 路径必须**同样**注入速测题占位：此前只有本地 run_draft_url 注入，
         # ⇒ 候选分支内只有 .mdx 没有题，[G1]「文章缺少速测题」必红，而 PR 正文与模板都没点名速测题，
         # 维护者做完所有可见指引仍无法变绿且不知缺什么。
+        # [拆分适配] 题条实体已按分类落到 quizzes/*.ts，注入/备份/还原/git-add 统一用
+        # resolve_quiz_file 定位的目标文件；夹具里 ch.QUIZ_FILE 为无 quizzes/ 的临时单文件，
+        # 自动回退到该文件本身，既有断言（endswith dailyQuiz.ts）不受影响。
+        quiz_target = resolve_quiz_file(QUIZ_FILE, slug)
         try:
-            quiz_backup = Path(QUIZ_FILE).read_text(encoding="utf-8")
+            quiz_backup = quiz_target.read_text(encoding="utf-8")
         except OSError:
             quiz_backup = None
-        quiz_ok, quiz_reason = ensure_quiz_placeholder(Path(QUIZ_FILE), slug)
+        quiz_ok, quiz_reason = ensure_quiz_placeholder(quiz_target, slug)
         if quiz_reason == "injected":
-            print(f"  ✓ 已注入速测题占位（articleId='{slug}'）到：{QUIZ_FILE}")
+            print(f"  ✓ 已注入速测题占位（articleId='{slug}'）到：{quiz_target}")
         elif quiz_reason == "already_present":
-            print(f"  ⏭️ 速测题占位已存在（幂等，未改动）：{QUIZ_FILE}")
+            print(f"  ⏭️ 速测题占位已存在（幂等，未改动）：{quiz_target}")
         else:
             # [P1-2] 注入失败必须让该候选以**故障**身份退出（PR_RESULT_ERROR ⇒ 批次 exit 1 +
             # ::error::），不得静默继续提一个必然红在 [G1] 的 PR。
             # 抛 RuntimeError ⇒ 落入既有 except 分支；finally 仍按 quiz_backup 逐字节还原、
             # 仍删除残留草稿，且 gh pr create 失败分支里的 _delete_remote_branch 兜底不受影响。
-            print(f"  ❌ 速测题占位注入失败（{quiz_reason}）：{QUIZ_FILE}")
+            print(f"  ❌ 速测题占位注入失败（{quiz_reason}）：{quiz_target}")
             raise RuntimeError(f"quiz placeholder injection failed: {quiz_reason}")
 
         # Git commit
         # [C 修复] 只提交草稿文件与速测题占位，**不**提交 scripts/.curate-ledger.json：台账是机器状态，
         # master 侧每日运行也会写它 ⇒ 把它提交进候选分支必然与 master 冲突（PR #4 mergeable=CONFLICTING
-        # 即由此而来）。故候选分支只携带 .mdx 与 dailyQuiz.ts。
+        # 即由此而来）。故候选分支只携带 .mdx 与题条模块文件。
         subprocess.run(
-            ["git", "add", target_file, QUIZ_FILE], check=True, timeout=GIT_LOCAL_TIMEOUT
+            ["git", "add", target_file, str(quiz_target)], check=True, timeout=GIT_LOCAL_TIMEOUT
         )
         commit_msg = f"feat(curate): 自动生成候选导读草稿《{candidate['title']}》"
         subprocess.run(
@@ -2021,13 +2057,13 @@ def create_draft_pr(candidate: dict) -> "DraftPrResult":
         # 必须按备份逐字节还原，否则批次内后续候选的入口预检会因工作区脏而直接判 ERROR。
         if not committed and quiz_backup is not None:
             try:
-                Path(QUIZ_FILE).write_text(quiz_backup, encoding="utf-8")
+                quiz_target.write_text(quiz_backup, encoding="utf-8")
             except OSError as exc:
                 # [黄卡-2] 此处**严禁**静默吞异常：还原失败 ⇒ 速测题占位的改动留在工作区而无人知晓，
                 # 批次内**后续候选**会因入口预检「工作区脏」直接判 ERROR——现象在后续候选、
                 # 根因却在本次还原失败，静默后无从排查（与「机器不得自证」同源：异常也必须可见）。
                 print(
-                    f"  ⚠️ 还原 {QUIZ_FILE} 失败（{exc}）：速测题占位改动仍留在工作区，"
+                    f"  ⚠️ 还原 {quiz_target} 失败（{exc}）：速测题占位改动仍留在工作区，"
                     f"后续候选可能因工作区脏而直接判 ERROR。请人工核对并还原该文件后重跑本批次。"
                 )
         # [R2 修复] 清理可能残留的（未提交 / 未跟踪）草稿文件：恢复原分支后，若该 .mdx 仍留在

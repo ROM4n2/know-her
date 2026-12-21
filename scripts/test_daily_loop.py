@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 test_daily_loop.py — 每日循环不变量门禁 (Daily Loop Invariant Gate)
+git:allow-bloat — 历史单一门禁套件，G1~G9 断言共享夹具与状态机，拆分收益低于维护成本。
 
 守护「每天首页内容不重复」这一可判定的数学不变量：
     真实独立维度 = (文章池 A, 词条池 G) -> 最小公倍数 lcm -> 不重复天数 >= MIN_UNIQUE_CYCLE_DAYS
@@ -268,17 +269,39 @@ def count_article_pool() -> int:
     return len(content_entry_ids(ARTICLES_DIR))
 
 
-def count_quiz_pool() -> int:
-    """速测池规模：dailyQuiz.ts 中形如 '<slug>': { 的键数量（注释内不算）。"""
-    if not QUIZ_FILE.is_file():
-        return 0
-    source = _strip_ts_comments(_read_text(QUIZ_FILE))
-    marker = source.find("DAILY_QUIZZES")
-    if marker == -1:
-        return 0
+def quiz_source_files(quiz_file: Path = QUIZ_FILE) -> list:
+    """速测题来源文件：拆分结构优先读 ``quizzes/*.ts`` 全部模块，否则回退单文件。
+
+    拆分后 ``dailyQuiz.ts`` 仅保留聚合展开（DAILY_QUIZZES = {...bodyQuizzes}），题条实体
+    落在同级 ``quizzes/`` 下按分类拆分的模块中。若该目录存在任意 ``*.ts``，则以模块为准；
+    否则回退到 ``quiz_file`` 本身——夹具与旧的单文件结构（含反向用例）由此保持兼容。
+    """
+    quiz_dir = quiz_file.parent / "quizzes"
+    if quiz_dir.is_dir():
+        modules = sorted(quiz_dir.glob("*.ts"))
+        if modules:
+            return modules
+    return [quiz_file]
+
+
+def _quiz_keys_from_source(source: str) -> set:
+    """从一段 TS 源中提取形如 '<slug>': { 的顶层 slug 键（注释内不算）。
+
+    兼容两种声明：聚合入口 ``DAILY_QUIZZES = {`` 与拆分模块 ``xxxQuizzes = {``。
+    """
+    source = _strip_ts_comments(source)
     # 仅统计对象顶层 slug 键：行首引号 + 纯小写 slug + 紧跟 ': {'。
-    region = source[marker:]
-    return len(re.findall(r"^\s*'[a-z0-9][a-z0-9-]*'\s*:\s*\{", region, flags=re.MULTILINE))
+    # 不再强依赖 "DAILY_QUIZZES" marker：拆分模块以 "<Name>Quizzes" 命名。
+    return set(re.findall(r"^\s*'([a-z0-9][a-z0-9-]*)'\s*:\s*\{", source, flags=re.MULTILINE))
+
+
+def count_quiz_pool() -> int:
+    """速测池规模：聚合所有来源文件的 '<slug>': { 键数量（注释内不算）。"""
+    total = 0
+    for path in quiz_source_files():
+        if path.is_file():
+            total += len(_quiz_keys_from_source(_read_text(path)))
+    return total
 
 
 def count_glossary_pool() -> int:
@@ -300,17 +323,12 @@ def article_slugs(directory: Path = ARTICLES_DIR) -> set:
 
 
 def quiz_keys(quiz_file: Path = QUIZ_FILE) -> set:
-    """速测题键集合：DAILY_QUIZZES 顶层形如 '<slug>': { 的 slug（注释内不算）。"""
-    if not quiz_file.is_file():
-        return set()
-    source = _strip_ts_comments(_read_text(quiz_file))
-    marker = source.find("DAILY_QUIZZES")
-    if marker == -1:
-        return set()
-    region = source[marker:]
-    return set(
-        re.findall(r"^\s*'([a-z0-9][a-z0-9-]*)'\s*:\s*\{", region, flags=re.MULTILINE)
-    )
+    """速测题键集合：聚合所有来源文件（拆分模块或单文件）的 '<slug>': { 键。"""
+    keys: set = set()
+    for path in quiz_source_files(quiz_file):
+        if path.is_file():
+            keys |= _quiz_keys_from_source(_read_text(path))
+    return keys
 
 
 def _gcd(a: int, b: int) -> int:
