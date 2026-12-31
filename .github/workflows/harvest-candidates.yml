@@ -10,10 +10,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  # [S2 修复] 积压是**唯一「必须人行动」**的状态（机器在等人），却**唯一无通知**：
-  # _report_backlog 走 exit 0 + ::warning::，而 GitHub 对定时任务的邮件/通知**只按 exit code**
-  # ⇒ 积压零通知（必须有人主动点进一个绿色 run 才看得到），真故障反而发红 ⇒ 信号优先级是反的。
-  # 故为「积压 → 自动开 issue」补上通道（仅此一个权限，不得越权拿 actions: write）。
+  # 积压与已验证的空池需要独立通知，真实故障仍通过失败邮件告警。
   issues: write
 
 concurrency:
@@ -124,18 +121,10 @@ jobs:
           echo "> B 新增的草稿模板 MDX 编译门禁（G9）属 test:graph 的一部分，本步不重复跑 test:graph；但 \`pnpm build\` 已对候选分支 \`$BRANCH\` 上检出的草稿做真实 MDX 编译，等价覆盖。" >> "$GITHUB_STEP_SUMMARY"
           echo "> 内容类门禁（文章↔速测题 1:1、要点撰写、外链全量巡检）属人工职责，草稿合并前必红，故不在此步阻塞。" >> "$GITHUB_STEP_SUMMARY"
 
-      # [S2 修复] 积压自动开 issue：给「唯一需要人行动」的状态一条**独立于 run 颜色**的通知通道。
-      #
-      # 触发条件 = 本次收尾为**积压**，用 exit code + 既有步骤输出表达（**不改 Python**）：
-      #   steps.create_pr.outcome == 'success'：collect 步骤 exit 0（真故障是 exit 1 ⇒ outcome=failure）
-      #   steps.create_pr.outputs.branch == ''：本轮**未**创建任何候选分支
-      # 二者合起来 ⇔ _report_backlog 收尾（exit 0 且零进展）。若 branch 非空 ⇔ 已成功创建 PR（无需开单）；
-      # 若 outcome == 'failure'（exit 1 真故障）⇒ 已有红灯 + 邮件通知，**不**走本通道（避免双重噪音）。
-      #
-      # 去重：若已存在一个**未关闭**的积压 issue（固定 label `curate-backlog`），则**绝不**重复创建，
-      # 改为在既有 issue 上留一条简短评论（绝不允许每天开一个新 issue）。
+      # Explicit outcomes prevent a healthy, exhausted inventory from being
+      # mistaken for either a successful draft or a backlog of draft PRs.
       - name: 积压自动开 issue（等待人审，积压期间不重复开单）
-        if: always() && steps.create_pr.outcome == 'success' && steps.create_pr.outputs.branch == ''
+        if: always() && steps.create_pr.outcome == 'success' && steps.create_pr.outputs.branch == '' && steps.create_pr.outputs.harvest_state == 'backlog'
         uses: actions/github-script@v7
         with:
           script: |
@@ -190,6 +179,59 @@ jobs:
                 '```bash',
                 ...unlockCmds,
                 '```',
+              ].join('\n'),
+              labels: [LABEL],
+            });
+
+      - name: 核对扫描状态
+        id: verify_state
+        if: always() && steps.create_pr.outcome == 'success'
+        env:
+          HARVEST_STATE: ${{ steps.create_pr.outputs.harvest_state }}
+          CANDIDATE_BRANCH: ${{ steps.create_pr.outputs.branch }}
+        run: |
+          case "$HARVEST_STATE" in
+            created) test -n "$CANDIDATE_BRANCH" ;;
+            backlog|exhausted) test -z "$CANDIDATE_BRANCH" ;;
+            *) echo "::error::成功退出但无有效采集状态"; exit 1 ;;
+          esac
+
+      - name: 候选池耗尽通知与恢复
+        if: always() && steps.verify_state.outcome == 'success' && (steps.create_pr.outputs.harvest_state == 'exhausted' || steps.create_pr.outputs.harvest_state == 'created')
+        uses: actions/github-script@v7
+        env:
+          HARVEST_STATE: ${{ steps.create_pr.outputs.harvest_state }}
+        with:
+          script: |
+            const LABEL = 'curate-exhausted';
+            const { owner, repo } = context.repo;
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner, repo, state: 'open', labels: LABEL, per_page: 100,
+            });
+            if (process.env.HARVEST_STATE === 'created') {
+              for (const issue of issues.filter(i => !i.pull_request)) {
+                await github.rest.issues.update({owner, repo, issue_number: issue.number, state: 'closed', state_reason: 'completed'});
+              }
+              return;
+            }
+            if (issues.some(i => !i.pull_request)) {
+              core.info('候选池仍为空，已有未关闭告警；本轮不重复通知。');
+              return;
+            }
+            try {
+              await github.rest.issues.getLabel({owner, repo, name: LABEL});
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              await github.rest.issues.createLabel({owner, repo, name: LABEL, color: 'e4c167'});
+            }
+            await github.rest.issues.create({
+              owner, repo,
+              title: '[Pipeline B] 候选池暂无新增素材',
+              body: [
+                '已准入信源扫描正常，但当前筛选范围内没有未收录候选；未创建草稿 PR。',
+                '请检查 pnpm curate:pool，扩大合规关键词或人工核验新信源；保留去重台账与人审门禁。',
+                `运行记录: ${runUrl}`,
               ].join('\n'),
               labels: [LABEL],
             });
