@@ -3786,7 +3786,7 @@ def validate_g9_ls_remote_retry_then_fail_closed(errors: list) -> None:
 
 
 def validate_g9_empty_pool_error(errors: list) -> None:
-    """G9[R4]：候选池为空 ⇒ 真故障 ⇒ ``main()`` exit 1 + ``::error::``（不得静默 exit 0 假绿）。"""
+    """G9[R4]：无扫描证据的候选池为空 ⇒ 真故障 ⇒ ``main()`` exit 1 + ``::error::``（不得静默 exit 0 假绿）。"""
     if not hasattr(ch, "main"):
         errors.append("[G9][R4] curate_harvester 缺少 main()")
         return
@@ -3813,7 +3813,75 @@ def validate_g9_empty_pool_error(errors: list) -> None:
     if "故障" not in printed:
         errors.append(f"[G9][R4] 候选池为空措辞未点名「故障」：{printed[-200:]!r}")
     if code == 1 and "::error::" in printed and "故障" in printed:
-        print("[G9][R4] 空池收尾通过：exit 1 + ::error::（真故障，不得静默假绿）")
+        print("[G9][R4] 无扫描证据的空池收尾通过：exit 1 + ::error::（真故障，不得静默假绿）")
+
+
+def validate_harvest_inventory_states(errors: list) -> None:
+    """真实发现/探测/main 路径；只有已证明正常的空池可退出 0。"""
+    from unittest.mock import patch
+    base = "https://fixture.example"
+    src = {
+        "id": "fixture", "name": "fixture", "entry_url": base + "/index",
+        "base_url": base, "link_pattern": r"/a/[a-z]+",
+        "keywords": ["relevant"], "admission": {"status": "admitted", "license": "link-only"},
+    }
+    entry = src["entry_url"]
+    cases = [
+        ("healthy empty", [src], {entry: (200, '<a href="/a/other">unrelated topic</a>')}, 0, "exhausted"),
+        ("already seen", [src], {entry: (200, '<a href="/a/old">relevant topic</a>')}, 0, "exhausted"),
+        ("network down", [src], {entry: (0, "")}, 1, "failure"),
+        ("parser drift", [src], {entry: (200, "<html>challenge</html>")}, 1, "failure"),
+        ("probe fails", [src], {entry: (200, '<a href="/a/new">relevant topic</a>')}, 1, "failure"),
+        ("not admitted", [{**src, "admission": {"status": "probing", "license": ""}}], {}, 1, "failure"),
+        ("partial scan", [src, {**src, "id": "broken", "entry_url": base + "/broken"}],
+         {entry: (200, '<a href="/a/old">relevant topic</a>')}, 1, "failure"),
+    ]
+    # Use actual ledger and article URL readers, plus real discovery functions.
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "articles").mkdir()
+        (root / "articles" / "old.mdx").write_text(f'source_url: "{base}/a/old"\n', encoding="utf-8")
+        for name, sources, responses, expected, state in cases:
+            config = root / "sources.json"
+            config.write_text(json.dumps(sources), encoding="utf-8")
+            output = root / "output"
+            output.write_text("", encoding="utf-8")
+            captured = io.StringIO()
+            with patch.object(ch, "SOURCES_FILE", str(config)), patch.object(ch, "ARTICLES_DIR", str(root / "articles")), \
+                 patch.object(ch, "LEDGER_FILE", str(root / "ledger.json")), \
+                 patch.object(ch, "fetch_url", side_effect=lambda url, timeout=15: responses.get(url, (0, ""))), \
+                 patch.object(ch, "run_create_pr", side_effect=AssertionError("empty scan must not create a PR")), \
+                 patch.dict(os.environ, {"GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": ""}), \
+                 patch.object(sys, "argv", ["curate_harvester.py", "--create-pr"]), contextlib.redirect_stdout(captured):
+                try:
+                    ch.main()
+                    code = None
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected or f"harvest_state={state}" not in output.read_text(encoding="utf-8"):
+                errors.append(f"[inventory] {name}: exit={code}, state={output.read_text(encoding='utf-8')!r}")
+            marker = "::warning::" if expected == 0 else "::error::"
+            if marker not in captured.getvalue():
+                errors.append(f"[inventory] {name}: missing {marker}")
+        # Later source with underfilled category must get the first real probe.
+        (root / "articles" / "old.mdx").write_text('category: body\n', encoding="utf-8")
+        second = {**src, "id": "second", "entry_url": base + "/second",
+                  "category_map": {"consent": "intimacy"}, "keywords": ["consent"]}
+        config.write_text(json.dumps([src, second]), encoding="utf-8")
+        responses = {
+            entry: (200, '<a href="/a/body">relevant topic</a>'),
+            second["entry_url"]: (200, '<a href="/a/consent">consent</a>'),
+            base + "/a/consent": (200, "<title>consent</title>"),
+        }
+        with patch.object(ch, "SOURCES_FILE", str(config)), patch.object(ch, "ARTICLES_DIR", str(root / "articles")), \
+             patch.object(ch, "LEDGER_FILE", str(root / "ledger.json")), \
+             patch.object(ch, "fetch_url", side_effect=lambda url, timeout=15: responses.get(url, (0, ""))) as fetch:
+            candidates = ch.harvest_candidates(limit=1)
+        if len(candidates) != 1 or candidates[0]["source_url"] != base + "/a/consent":
+            errors.append("[inventory] sparse category in later source was not prioritized")
+        if any(call.args and call.args[0] == base + "/a/body" for call in fetch.call_args_list):
+            errors.append("[inventory] probe budget was spent on full category before sparse category")
+    print("[inventory] Checked healthy empty, seen, network, parser, probe, admission, partial scan and category ordering")
 
 
 def validate_g9_workflow_selfcheck_wiring(errors: list) -> None:
@@ -4433,7 +4501,7 @@ const pr = (n, ref) => ({ html_url: 'https://github.com/know-her/know-her/pull/'
 const prs = scenario === 'dedup'
   ? [pr(11, 'candidate/alpha-facts'), pr(12, 'candidate/beta-guide')]
   : [pr(13, 'candidate/gamma-guide')];
-const openIssues = scenario === 'dedup'
+const openIssues = ['dedup', 'recovered'].includes(scenario)
   ? [{ number: 42, title: '[Pipeline B 积压] 候选积压 2 个，等待人工审阅', labels: [{ name: 'curate-backlog' }] }]
   : [];
 const github = {
@@ -4442,6 +4510,7 @@ const github = {
     issues: {
       listForRepo: async () => ({ data: openIssues }),
       create: async (args) => { calls.push({ name: 'issues.create', args: args }); return { data: { number: 99 } }; },
+      update: async (args) => { calls.push({ name: 'issues.update', args }); return { data: { number: args.issue_number } }; },
       createComment: async (args) => { calls.push({ name: 'issues.createComment', args: args }); return { data: { id: 1 } }; },
       getLabel: async () => ({ data: { name: 'curate-backlog' } }),
       createLabel: async (args) => { calls.push({ name: 'issues.createLabel', args: args }); return { data: { name: 'curate-backlog' } }; }
@@ -4451,6 +4520,7 @@ const github = {
 };
 const context = { repo: { owner: 'know-her', repo: 'know-her' }, runId: 4242, serverUrl: 'https://github.com' };
 const core = { info: (m) => calls.push({ name: 'core.info', args: { message: m } }) };
+process.env.HARVEST_STATE = scenario === 'recovered' ? 'created' : 'exhausted';
 const wrapped = 'return (async () => {\n' + scriptSrc + '\n})()';
 new Function('github', 'context', 'core', wrapped)(github, context, core).then(() => {
   process.stdout.write(JSON.stringify(calls));
@@ -4548,6 +4618,30 @@ def _sandbox_run_selfcheck(
 # ---------------------------------------------------------------------------
 # [S2-1] 积压自动开 issue：唯一「必须人行动」的状态，必须有独立于 run 颜色的通知通道
 # ---------------------------------------------------------------------------
+
+
+def validate_exhausted_issue_channel(errors: list) -> None:
+    workflow = _read_text(ROOT_DIR / ".github/workflows/harvest-candidates.yml")
+    step = _find_workflow_step(workflow, "候选池耗尽通知")
+    backlog = _find_workflow_step(workflow, "积压")
+    if "outputs.harvest_state == 'backlog'" not in backlog.get("body", ""):
+        errors.append("[inventory] exhausted must not trigger backlog channel")
+    if "outputs.harvest_state == 'exhausted'" not in step.get("body", ""):
+        errors.append("[inventory] no explicit exhausted notification state")
+        return
+    script = step["script"]
+    for scenario, expected in [
+        ("fresh", ["issues.create"]),
+        ("dedup", []),
+        ("recovered", ["issues.update"]),
+    ]:
+        calls = _run_backlog_script_in_sandbox(script, scenario)
+        changes = [c["name"] for c in calls if c["name"] in ("issues.create", "issues.update", "issues.createComment")]
+        if changes != expected:
+            errors.append(f"[inventory] {scenario}: expected {expected}, got {changes}")
+        if scenario == "fresh" and calls:
+            if not any(c["name"] == "issues.create" and "curate-exhausted" in c["args"].get("labels", []) for c in calls):
+                errors.append("[inventory] exhausted issue missing dedicated label")
 
 
 def validate_s2_backlog_issue_channel(errors: list) -> None:
@@ -5763,11 +5857,12 @@ def run_gate() -> None:
     validate_g9_reverse_bad_templates(errors)
     validate_g9_create_draft_pr_contract(errors)
     validate_g9_zero_progress_visible(errors)
-    # [G9/R1~R5 收口] 分支输出接线 / 失败候选隔离 / 预取预排除 / 空池真故障 / 工作流自检接线
+    # [G9/R1~R5 收口] 分支输出接线 / 失败候选隔离 / 预取预排除 / 有证据的空池与故障 / 工作流自检接线
     validate_g9_branch_output_wiring(errors)
     validate_g9_failed_candidate_isolated(errors)
     validate_g9_prefetch_exclude(errors)
     validate_g9_empty_pool_error(errors)
+    validate_harvest_inventory_states(errors)
     validate_g9_workflow_selfcheck_wiring(errors)
     # [P0 止血回合] 远端永不强制覆盖 / 机器不自证 / PR 路径自洽 / 判重前置
     validate_g9_no_force_overwrite(errors)
@@ -5788,6 +5883,7 @@ def run_gate() -> None:
 
     # [S2 批次] 信号通道与强制执行点：积压自动开 issue（去重）/ annotation 双写 / 内容门禁强制点
     validate_s2_backlog_issue_channel(errors)
+    validate_exhausted_issue_channel(errors)
     validate_s2_gate_annotations_reach_stdout(errors)
     validate_s2_content_gate_enforced(errors)
 
@@ -5810,7 +5906,7 @@ def run_gate() -> None:
             print(f"   - {err}")
         sys.exit(1)
 
-    print("[PASS] G1、G2、G3、G4、G5、G6、G7、G8 与 G9 全绿：文章<->速测题 1:1；三池非空且词条池真参与周期；首页当日组合周期 lcm(文章池, 词条池) >= 90 天且两池不退化；信源 schema 合法（含 admitted⇒license 非空 fail-closed 反向用例）且 --pool 零副作用（台账 sha256 前后一致）与空池两类成因分别可执行报错；候选池台账 v2 迁移幂等、真实台账字段完备且 v2 下 harvest_candidates 零 TypeError；今日上新窗口（第7天命中/第8天不命中）成立且仅作附加展示、轮换索引零扰动；速测题占位注入幂等（tempfile 副本二次注入 sha256 不变 + 反向坏实现可判红）且 --admit-source 只读不写 sources.json（No-Auto-Approve）；rotation.ts 真实行为（指纹/索引/lcm）经 node 原生载入断言且 beijingDayNumber 时区无关；计数口径与站点一致；反向用例与边界自检均通过；G9：草稿模板经 node + 本项目 MDX 引擎真实编译通过且不含 `<!--`/无 raw_desc 泄漏（含反向用例可判红）、候选分支不带台账（git add 仅暂存 .mdx）、跳过-成功返回值语义可区分且零进展 ::warning:: 可见。R1~R5 收口：create_draft_pr 成功即把分支名写 $GITHUB_OUTPUT 并经返回值 ``.branch`` 交给上层、工作流自检在候选分支上检出后编译且无假绿陈述；失败的候选不再写台账、不残留草稿拖垮后续；--create-pr 用单次 gh 调用预排除被占用候选（失败退回首逐 --head 检查）；积压（均已有待审 PR）exit 0 + ::warning::，真故障 / 空池 exit 1 + ::error:: 措辞分明；raw_desc 进入 PR 正文且泄漏守卫带非空防呆。")
+    print("[PASS] G1、G2、G3、G4、G5、G6、G7、G8 与 G9 全绿：文章<->速测题 1:1；三池非空且词条池真参与周期；首页当日组合周期 lcm(文章池, 词条池) >= 90 天且两池不退化；信源 schema 合法（含 admitted⇒license 非空 fail-closed 反向用例）且 --pool 零副作用（台账 sha256 前后一致）与空池两类成因分别可执行报错；候选池台账 v2 迁移幂等、真实台账字段完备且 v2 下 harvest_candidates 零 TypeError；今日上新窗口（第7天命中/第8天不命中）成立且仅作附加展示、轮换索引零扰动；速测题占位注入幂等（tempfile 副本二次注入 sha256 不变 + 反向坏实现可判红）且 --admit-source 只读不写 sources.json（No-Auto-Approve）；rotation.ts 真实行为（指纹/索引/lcm）经 node 原生载入断言且 beijingDayNumber 时区无关；计数口径与站点一致；反向用例与边界自检均通过；G9：草稿模板经 node + 本项目 MDX 引擎真实编译通过且不含 `<!--`/无 raw_desc 泄漏（含反向用例可判红）、候选分支不带台账（git add 仅暂存 .mdx）、跳过-成功返回值语义可区分且零进展 ::warning:: 可见。R1~R5 收口：create_draft_pr 成功即把分支名写 $GITHUB_OUTPUT 并经返回值 ``.branch`` 交给上层、工作流自检在候选分支上检出后编译且无假绿陈述；失败的候选不再写台账、不残留草稿拖垮后续；--create-pr 用单次 gh 调用预排除被占用候选（失败退回首逐 --head 检查）；积压（均已有待审 PR）exit 0 + ::warning::，真故障 / 无扫描证据空池 exit 1 + ::error:: 措辞分明；raw_desc 进入 PR 正文且泄漏守卫带非空防呆。")
 
 
 if __name__ == "__main__":

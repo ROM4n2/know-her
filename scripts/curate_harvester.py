@@ -644,6 +644,20 @@ def _build_discovered(urls: list[str], seen_urls: set) -> list[tuple[str, str]]:
     return results
 
 
+class DiscoveryResult(list):
+    """List-compatible discovery result; complete means the configured scope was observed."""
+    def __init__(self, items=(), *, complete: bool = False):
+        super().__init__(items)
+        self.complete = complete
+
+
+class HarvestResult(list):
+    """An empty list alone is not evidence of an exhausted inventory."""
+    def __init__(self, items=(), *, exhausted: bool = False):
+        super().__init__(items)
+        self.exhausted = exhausted
+
+
 def _discover_via_anchor(src: dict, entry_url: str, link_pattern: str, seen_urls: set) -> list[tuple[str, str]]:
     """anchor 模式：抓取入口页单页并提取带锚文本的链接（与改造前逐字节等价）。"""
     status, html = fetch_url(entry_url)
@@ -692,13 +706,17 @@ def _discover_via_anchor(src: dict, entry_url: str, link_pattern: str, seen_urls
         filtered_items.append((full_url, anchor_title))
 
     print(f"  🎯 初筛命中 {len(filtered_items)} 篇未收录相关候选")
-    return filtered_items
+    # HTTP 200 without any matching article links is not proof: the page
+    # structure or link pattern may have changed (or a login/challenge page returned).
+    return DiscoveryResult(filtered_items, complete=bool(found_anchors) and bool(keywords))
 
 
 def _fallback_to_anchor(src: dict, link_pattern: str, seen_urls: set) -> list[tuple[str, str]]:
     """降级到 anchor 模式（sitemap/feed 不可用时使用）。"""
     entry_url = src.get("entry_url") or ""
-    return _discover_via_anchor(src, entry_url, src.get("link_pattern", link_pattern), seen_urls)
+    # A fallback may still provide usable candidates, but cannot prove that the
+    # configured primary discovery scope was exhausted.
+    return DiscoveryResult(_discover_via_anchor(src, entry_url, src.get("link_pattern", link_pattern), seen_urls))
 
 
 def _discover_via_sitemap(src: dict, url: str, link_pattern: str, max_pages: int, seen_urls: set) -> list[tuple[str, str]]:
@@ -727,12 +745,13 @@ def _discover_via_sitemap(src: dict, url: str, link_pattern: str, max_pages: int
         return _fallback_to_anchor(src, link_pattern, seen_urls)
 
     # [C2] 条目数超限：截断到前 MAX_SITEMAP_ENTRIES 条并告警（与字节档互相独立）。
+    complete = bool(locs) and _localname(ET.fromstring(text).tag) == "urlset" and len(locs) <= MAX_SITEMAP_ENTRIES
     if len(locs) > MAX_SITEMAP_ENTRIES:
         print(f"  ⚠️ sitemap 条目数 {len(locs)} 超过上限 {MAX_SITEMAP_ENTRIES}，按上限截断")
         locs = locs[:MAX_SITEMAP_ENTRIES]
 
     print(f"  ✓ sitemap 解析出 {len(locs)} 条匹配链接")
-    return _build_discovered(locs, seen_urls)
+    return DiscoveryResult(_build_discovered(locs, seen_urls), complete=complete)
 
 
 def _discover_via_feed(src: dict, url: str, link_pattern: str, seen_urls: set) -> list[tuple[str, str]]:
@@ -753,7 +772,7 @@ def _discover_via_feed(src: dict, url: str, link_pattern: str, seen_urls: set) -
         return _fallback_to_anchor(src, link_pattern, seen_urls)
 
     print(f"  ✓ feed 解析出 {len(links)} 条条目")
-    return _build_discovered(links, seen_urls)
+    return DiscoveryResult(_build_discovered(links, seen_urls), complete=bool(links))
 
 
 def discover_candidates(src: dict, seen_urls: set) -> list[tuple[str, str]]:
@@ -810,6 +829,8 @@ def harvest_candidates(limit: int = 1, source_id: str | None = None) -> list[dic
     all_seen_urls = seen_ledger_urls | existing_urls
 
     candidates = []
+    admitted_scans = 0
+    complete_scans = 0
 
     # [P1-9] 探测计数：区分「没发现候选」（内容耗尽）与「发现了但全部探测失败」（出口故障）。
     # 收尾文案据此选不同的成因与出路，避免把网络故障表述成内容耗尽。
@@ -825,66 +846,76 @@ def harvest_candidates(limit: int = 1, source_id: str | None = None) -> list[dic
     #   （10 次成功即可满足，远低于上限），只在异常膨胀时才截断，且**打印截断了多少条**。
     truncated_probes = 0
 
+    discovered_pool = []
     for src in sources:
         if source_id and src.get("id") != source_id:
             continue
 
         # 候选发现（anchor / sitemap / feed）——未准入信源在此被硬跳过
         discovered = discover_candidates(src, all_seen_urls)
+        if is_source_admitted(src):
+            admitted_scans += 1
+            if getattr(discovered, "complete", False):
+                complete_scans += 1
 
-        # 仅对初筛命中的候选发起真实探测
         for full_url, anchor_title in discovered:
-            if len(candidates) >= limit:
-                break
-
-            # [P1-2] 探测预算耗尽 ⇒ 停止探测并如实报告截断量（不静默丢弃）。
-            if probe_attempted >= MAX_HARVEST_PROBES:
-                truncated_probes += 1
+            if full_url in all_seen_urls:
                 continue
-
-            probe_attempted += 1
-            p_status, p_html = fetch_url(full_url, timeout=10)
-            if p_status != 200 or not p_html:
-                probe_failed += 1
-                all_seen_urls.add(full_url)
-                # [P1-9] 探测失败**必须留痕**：此前此处直接 continue 且无任何 print，
-                # 10 个候选全失败时日志里一行「发生过探测」都没有 ⇒ 值班人看到收尾的
-                # 「候选池为空」只会以为内容已耗尽，进而去改 sources.json 的
-                # link_pattern/keywords（治错了地方），而真正的出口故障无人察觉。
-                reason = "连接失败/超时（status=0）" if p_status == 0 else f"HTTP {p_status}"
-                print(f"  ⚠️ 候选探测未通过（{reason}，非内容问题）：{full_url}")
-                continue
-
-            page_title, desc = extract_metadata(p_html)
-            final_title = page_title if (page_title and len(page_title) >= len(anchor_title)) else anchor_title
-            final_title = clean_title(final_title)
-
-            category, tags = determine_category_and_tags(final_title, desc, src)
-            slug = generate_slug(category, src["id"], full_url)
-
-            # 检查本地是否有重名 slug
-            target_path = os.path.join(ARTICLES_DIR, f"{slug}.mdx")
-            if os.path.exists(target_path):
-                slug = f"{slug}-{int(datetime.datetime.now().timestamp()) % 1000}"
-
-            candidate = {
-                "title": final_title,
-                "summary": desc,
-                "raw_desc": desc,
-                "category": category,
-                "tags": tags,
-                "source_url": full_url,
-                "source_name": src["name"],
-                "slug": slug,
-                "source_id": src["id"],
-            }
-            candidates.append(candidate)
             all_seen_urls.add(full_url)
-            print(f"  ✨ 成功捕获并验证候选: [{category}] {final_title}")
-            print(f"     🔗 {full_url}")
+            category, _ = determine_category_and_tags(anchor_title, "", src)
+            discovered_pool.append({
+                "source": src, "url": full_url, "title": anchor_title, "category": category,
+            })
 
+    # Use the same category-gap ordering as --pool before spending probe budget.
+    for item in rank_candidates(discovered_pool, count_articles_by_category()):
+        src, full_url, anchor_title = item["source"], item["url"], item["title"]
         if len(candidates) >= limit:
             break
+
+        # [P1-2] 探测预算耗尽 ⇒ 停止探测并如实报告截断量（不静默丢弃）。
+        if probe_attempted >= MAX_HARVEST_PROBES:
+            truncated_probes += 1
+            continue
+
+        probe_attempted += 1
+        p_status, p_html = fetch_url(full_url, timeout=10)
+        if p_status != 200 or not p_html:
+            probe_failed += 1
+            # [P1-9] 探测失败**必须留痕**：此前此处直接 continue 且无任何 print，
+            # 10 个候选全失败时日志里一行「发生过探测」都没有 ⇒ 值班人看到收尾的
+            # 「候选池为空」只会以为内容已耗尽，进而去改 sources.json 的
+            # link_pattern/keywords（治错了地方），而真正的出口故障无人察觉。
+            reason = "连接失败/超时（status=0）" if p_status == 0 else f"HTTP {p_status}"
+            print(f"  ⚠️ 候选探测未通过（{reason}，非内容问题）：{full_url}")
+            continue
+
+        page_title, desc = extract_metadata(p_html)
+        final_title = page_title if (page_title and len(page_title) >= len(anchor_title)) else anchor_title
+        final_title = clean_title(final_title)
+
+        category, tags = determine_category_and_tags(final_title, desc, src)
+        slug = generate_slug(category, src["id"], full_url)
+
+        # 检查本地是否有重名 slug
+        target_path = os.path.join(ARTICLES_DIR, f"{slug}.mdx")
+        if os.path.exists(target_path):
+            slug = f"{slug}-{int(datetime.datetime.now().timestamp()) % 1000}"
+
+        candidate = {
+            "title": final_title,
+            "summary": desc,
+            "raw_desc": desc,
+            "category": category,
+            "tags": tags,
+            "source_url": full_url,
+            "source_name": src["name"],
+            "slug": slug,
+            "source_id": src["id"],
+        }
+        candidates.append(candidate)
+        print(f"  ✨ 成功捕获并验证候选: [{category}] {final_title}")
+        print(f"     🔗 {full_url}")
 
     # [P1-2] 截断必须**可见**：静默丢弃会让「候选池为空」看起来像内容耗尽。
     if truncated_probes:
@@ -906,7 +937,14 @@ def harvest_candidates(limit: int = 1, source_id: str | None = None) -> list[dic
                 "  ⚠️ 本轮**所有**候选探测均失败（成功 0 条）——这是**出口/网络故障**，"
                 "不是「内容已耗尽」。请先查网络出口与 DNS，再考虑调整信源配置。"
             )
-    return candidates
+    # An empty pool is operationally exhausted only after every scheduled,
+    # admitted scan has evidence of a valid scope and no candidate probe failed.
+    exhausted = (
+        not candidates and admitted_scans > 0
+        and admitted_scans == complete_scans and probe_failed == 0
+        and truncated_probes == 0
+    )
+    return HarvestResult(candidates, exhausted=exhausted)
 
 
 # ---------------------------------------------------------------------------
@@ -2121,6 +2159,7 @@ def _report_backlog(reason: str, backlog_count: int = 0) -> None:
     选题池被低价值 PR 占满、机器永久零产出。故 ``backlog_count`` 达到阈值时追加一条
     **可复制的批量关闭命令**——这是恢复产出的最短路径。
     """
+    _emit_step_output("harvest_state", "backlog")
     message = f"本日零进展：{reason}"
     print(f"\n⏸️ {message}")
 
@@ -2152,11 +2191,24 @@ def _report_backlog(reason: str, backlog_count: int = 0) -> None:
     )
 
 
+def _report_exhausted() -> None:
+    """All admitted scopes scanned successfully, but no eligible new URL was found."""
+    _emit_step_output("harvest_state", "exhausted")
+    message = "候选池暂无符合当前筛选条件的新条目（信源扫描正常；需补充素材）"
+    print(f"::warning::{message}")
+    _append_step_summary(
+        f"### ⚠️ {message}\n\n"
+        "- 结论：**库存耗尽**（当前已准入范围），未创建 PR，未执行草稿门禁。\n"
+        "- 扩大已准入信源的关键词，或人工核验新信源；勿清空台账。\n"
+    )
+
+
 def _report_failure(reason: str) -> None:
-    """[R4 修复] 上报**真故障**（创建 PR 过程出现 error / 候选池为空）：``::error::`` + 摘要。
+    """[R4 修复] 上报**真故障**（创建 PR 过程出现 error / 无完整扫描证据的空池）：``::error::`` + 摘要。
 
     措辞明确点名「故障」，调用方据此 ``exit 1``（与「积压」严格区分，人工一眼可辨）。
     """
+    _emit_step_output("harvest_state", "failure")
     message = f"本日零进展（故障）：{reason}"
     print(f"\n❌ {message}")
     print(f"::error::{message}")
@@ -2178,7 +2230,7 @@ def run_create_pr(candidates: list) -> int:
 
     [R4 修复] 收尾分两类：
       - **积压**（发现到的候选**全部**已有待审 PR）⇒ ``exit 0`` + ``::warning::`` + 摘要；
-      - **真故障**（创建过程出现 error）或**候选池为空** ⇒ ``exit 1`` + ``::error::``。
+      - **真故障**（创建过程出现 error）或**无完整扫描证据的空池** ⇒ ``exit 1`` + ``::error::``。
 
     [红卡修复] ``PR_RESULT_SKIPPED_REMOTE_EXISTS``（远端分支已残留，可能含人工提交）与
     ``PR_RESULT_SKIPPED_DUPLICATE`` 同属「**等待人工**」而非故障：两者都只计入各自的跳过计数、
@@ -2187,10 +2239,13 @@ def run_create_pr(candidates: list) -> int:
     「真故障（等待人工介入）」——只要存在「PR 已关闭但分支未删」（关闭 PR 不会删分支）或
     ``ls-remote`` 抖动，定时任务就会**每天红灯**（R4 消灭过的「每天变红」被重新造回）。
 
-    返回进程退出码：0 = 成功创建 1 个候选 PR 或「积压（等待人审 / 等待解锁）」；1 = 真故障 / 空池。
+    返回进程退出码：0 = 成功创建 1 个候选 PR 或「积压（等待人审 / 等待解锁）」；1 = 真故障 / 无完整扫描证据的空池。
     """
     global _OPEN_CANDIDATE_BRANCHES
     found = len(candidates)
+    if not found:
+        _report_failure("候选池为空且缺少完整扫描证据")
+        return 1
     _OPEN_CANDIDATE_BRANCHES = fetch_open_candidate_branches()
     try:
         if _OPEN_CANDIDATE_BRANCHES is not None:
@@ -2219,6 +2274,7 @@ def run_create_pr(candidates: list) -> int:
         for index, candidate in enumerate(candidates, 1):
             result = create_draft_pr(candidate)
             if result == PR_RESULT_CREATED:
+                _emit_step_output("harvest_state", "created")
                 print(f"\n✅ 本日已创建候选 PR（候选 {index}/{total}，成功创建一个即停止）")
                 return 0
             if result == PR_RESULT_SKIPPED_DUPLICATE:
@@ -2299,8 +2355,10 @@ def main():
     candidates = harvest_candidates(limit=harvest_limit, source_id=args.source_id)
     if not candidates:
         if args.create_pr:
-            # [R4 修复] 候选池为空属**真故障**（非积压）：显式 ::error:: + 摘要，exit 1。
-            _report_failure("候选池为空（未发现任何新候选，或全部候选均已在台账 / 已发布）")
+            if getattr(candidates, "exhausted", False):
+                _report_exhausted()
+                sys.exit(0)
+            _report_failure("候选池为空且扫描证据不完整（信源、网络、解析或候选探测失败）")
             sys.exit(1)
         print("\n✨ 今日无新增待收录候选或全部候选均已在台账中。")
         return
