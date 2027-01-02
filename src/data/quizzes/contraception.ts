@@ -147,11 +147,14 @@ export const contraceptionQuizzes: Record<string, QuizItem> = {
   },
   'contraception-intrauterine-devices': {
     articleId: 'contraception-intrauterine-devices',
-    // TODO(human): 人工补题锚点 —— 请通读原文后补全题干 / 选项 / 正确项 / 解析。
-    //   机器不得自证：禁止保留占位文字直接合并（G1 门禁强制文章↔速测题 1:1）。
-    question: '【待人工补题】请通读原文后填写速测题干',
-    options: ['【待人工补题】选项 A', '【待人工补题】选项 B'],
-    correctIndex: 0,
-    explanation: '【待人工补题】请填写简明权威原理解释',
+    question: '关于宫内节育器（IUD）的有效性与使用边界，以下说法符合世界卫生组织实况报道的是？',
+    options: [
+      'IUD 会导致不孕，取环后也很难再自然怀孕',
+      '含铜与激素型 IUD 使用第一年每 100 名女性怀孕不足 1 人，取出后生育能力立即恢复',
+      'IUD 能同时预防包括 HIV 在内的性传播感染，无需再使用避孕套',
+    ],
+    correctIndex: 1,
+    explanation:
+      'WHO 明确：含铜与激素型 IUD 都是现有最有效的避孕方法之一（第一年每 100 名女性怀孕 <1 人），不会导致不孕，移除后生育能力立即恢复；但 IUD 无法预防包括 HIV 在内的性传播感染，存在感染风险时应加用避孕套。',
   },
 };
