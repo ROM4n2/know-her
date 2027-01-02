@@ -65,4 +65,16 @@ export const intimacyQuizzes: Record<string, QuizItem> = {
     correctIndex: 2,
     explanation: '一次同意有具体用途。借手机查订单，不等于同意翻看私信或保留密码；用途变了，就需要重新确认。',
   },
+  'intimacy-gender': {
+    articleId: 'intimacy-gender',
+    question: '按照世界卫生组织的定义，“社会性别（gender）”与“生理性别（sex）”是什么关系？',
+    options: [
+      '两者是同一个概念的不同叫法，可以互换使用',
+      '性别是社会建构的角色、行为与期望，它与生理性别相互作用，但并不相同',
+      '性别完全由染色体决定，终其一生不会改变',
+    ],
+    correctIndex: 1,
+    explanation:
+      'WHO 指出：性别指一个社会认为适合男性、女性及非二元身份者的角色、行为、属性与机会，随时间与地点变化，并在人与人的关系中反映权力分配；它与生物性别相互作用，但与之不同。偏离既定性别规范的人常遭遇污名与社会排斥，进而影响健康。',
+  },
 };
