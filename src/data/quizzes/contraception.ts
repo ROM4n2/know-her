@@ -145,4 +145,16 @@ export const contraceptionQuizzes: Record<string, QuizItem> = {
     explanation:
       '默沙东明确：乳胶避孕套是唯一对所有常见性传播感染（淋病、梅毒、HPV、HIV）提供保护的避孕方法，小羊皮女用套不能防病毒故不推荐；隔膜与宫颈帽必须与杀精膏/凝胶同用。杀精剂每天多次使用会刺激并损伤阴道黏膜，反而提高 HIV 等病原体侵入机会；海绵典型使用怀孕率在未育女性约 12%、已育女性约 24%，已育者效果更差。',
   },
+  'contraception-intrauterine-devices': {
+    articleId: 'contraception-intrauterine-devices',
+    question: '关于宫内节育器（IUD）的有效性与使用边界，以下说法符合世界卫生组织实况报道的是？',
+    options: [
+      'IUD 会导致不孕，取环后也很难再自然怀孕',
+      '含铜与激素型 IUD 使用第一年每 100 名女性怀孕不足 1 人，取出后生育能力立即恢复',
+      'IUD 能同时预防包括 HIV 在内的性传播感染，无需再使用避孕套',
+    ],
+    correctIndex: 1,
+    explanation:
+      'WHO 明确：含铜与激素型 IUD 都是现有最有效的避孕方法之一（第一年每 100 名女性怀孕 <1 人），不会导致不孕，移除后生育能力立即恢复；但 IUD 无法预防包括 HIV 在内的性传播感染，存在感染风险时应加用避孕套。',
+  },
 };
